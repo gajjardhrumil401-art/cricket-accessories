@@ -1,0 +1,169 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}Razorpay Payment - Order #{{ order.id }}{% endblock %}
+
+{% block extra_css %}
+<style>
+    .payment-container {
+        max-width: 600px;
+        margin: 0 auto;
+    }
+    .razorpay-payment-button {
+        background: #3399cc;
+        color: white;
+        border: none;
+        padding: 12px 24px;
+        font-size: 16px;
+        border-radius: 4px;
+        cursor: pointer;
+        width: 100%;
+        transition: background-color 0.3s;
+    }
+    .razorpay-payment-button:hover {
+        background: #2980b9;
+    }
+    .order-summary {
+        background: var(--surface-alt);
+        border: 1px solid var(--border-subtle);
+        padding: 20px;
+        border-radius: 8px;
+        margin-bottom: 20px;
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="container py-5">
+    <div class="payment-container">
+        <div class="card">
+            <div class="card-header text-center">
+                <h4 class="mb-0">
+                    <i class="fas fa-credit-card text-primary"></i> 
+                    Complete Your Payment
+                </h4>
+            </div>
+            <div class="card-body">
+                <!-- Order Summary -->
+                <div class="order-summary">
+                    <h6 class="mb-3">Order Summary</h6>
+                    <div class="d-flex justify-content-between mb-2">
+                        <span>Order ID:</span>
+                        <strong>#{{ order.id }}</strong>
+                    </div>
+                    <div class="d-flex justify-content-between mb-2">
+                        <span>Total Amount:</span>
+                        <strong class="text-primary">₹{{ order.total_amount }}</strong>
+                    </div>
+                    <div class="d-flex justify-content-between">
+                        <span>Payment Method:</span>
+                        <strong>Razorpay</strong>
+                    </div>
+                </div>
+
+                <!-- Payment Form -->
+                <div class="text-center">
+                    <p class="mb-4">Click the button below to proceed with Razorpay payment</p>
+                    
+                    <!-- Razorpay Button -->
+                    <button id="rzp-button" class="razorpay-payment-button">
+                        <i class="fas fa-lock"></i> Pay with Razorpay
+                    </button>
+                    
+                    <div class="mt-3">
+                        <small class="text-muted">
+                            <i class="fas fa-shield-alt"></i> 
+                            Secure payment powered by Razorpay
+                        </small>
+                    </div>
+                </div>
+
+                <!-- Cancel Option -->
+                <div class="text-center mt-4">
+                    <a href="{% url 'store:home' %}" class="text-muted">
+                        <i class="fas fa-arrow-left"></i> Cancel and return to store
+                    </a>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script src="https://checkout.razorpay.com/v1/checkout.js"></script>
+<script>
+document.getElementById('rzp-button').onclick = function(e){
+    e.preventDefault();
+    
+    var options = {
+        "key": "{{ razorpay_key_id }}",
+        "amount": "{{ amount }}",
+        "currency": "{{ currency }}",
+        "name": "{{ name }}",
+        "description": "{{ description }}",
+        "image": "{% static 'images/logo.png' %}",
+        "order_id": "{{ razorpay_order_id }}",
+        "handler": function (response){
+            // Send payment details to server for verification
+            fetch("{% url 'orders:razorpay_callback' %}", {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/x-www-form-urlencoded',
+                    'X-CSRFToken': getCookie('csrftoken')
+                },
+                body: new URLSearchParams({
+                    'razorpay_order_id': response.razorpay_order_id,
+                    'razorpay_payment_id': response.razorpay_payment_id,
+                    'razorpay_signature': response.razorpay_signature
+                })
+            })
+            .then(response => response.json())
+            .then(data => {
+                if (data.status === 'success') {
+                    window.location.href = "{% url 'orders:order_created' order_id=order.id %}";
+                } else {
+                    alert('Payment failed: ' + data.message);
+                    window.location.href = "{% url 'cart:cart_detail' %}";
+                }
+            })
+            .catch(error => {
+                console.error('Error:', error);
+                alert('Payment verification failed. Please contact support.');
+                window.location.href = "{% url 'cart:cart_detail' %}";
+            });
+        },
+        "prefill": {
+            "name": "{{ order.full_name }}",
+            "email": "{{ order.email }}",
+            "contact": "{{ order.phone }}"
+        },
+        "notes": {
+            "order_id": "{{ order.id }}"
+        },
+        "theme": {
+            "color": "#3399cc"
+        }
+    };
+    
+    var rzp1 = new Razorpay(options);
+    rzp1.open();
+};
+
+// Function to get CSRF token
+function getCookie(name) {
+    let cookieValue = null;
+    if (document.cookie && document.cookie !== '') {
+        const cookies = document.cookie.split(';');
+        for (let i = 0; i < cookies.length; i++) {
+            const cookie = cookies[i].trim();
+            if (cookie.substring(0, name.length + 1) === (name + '=')) {
+                cookieValue = decodeURIComponent(cookie.substring(name.length + 1));
+                break;
+            }
+        }
+    }
+    return cookieValue;
+}
+</script>
+{% endblock %}

@@ -1,0 +1,293 @@
+{% extends 'base.html' %}
+
+{% block title %}Order #{{ order.id }} - PitchCraft{% endblock %}
+
+{% block content %}
+<div class="container py-4">
+    <nav aria-label="breadcrumb" class="no-print">
+        <ol class="breadcrumb">
+            <li class="breadcrumb-item"><a href="{% url 'store:home' %}">Home</a></li>
+            <li class="breadcrumb-item"><a href="{% url 'store:order_history' %}">Order History</a></li>
+            <li class="breadcrumb-item active">Order #{{ order.id }}</li>
+        </ol>
+    </nav>
+
+    <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-4">
+        <div>
+            <h2 class="fw-bold mb-1">Order #{{ order.id }}</h2>
+            <p class="text-muted small mb-0">Placed on {{ order.created|date:"M d, Y · h:i A" }}</p>
+        </div>
+        <div class="d-flex flex-wrap gap-2 no-print">
+            {% if order.status != 'cancelled' and order.payment.payment_method == 'razorpay' and order.payment.status != 'completed' %}
+                <a href="{% url 'orders:razorpay_payment' order.id %}" class="btn btn-warning btn-sm fw-semibold">
+                    <i class="fas fa-credit-card me-1"></i> Retry Payment
+                </a>
+            {% endif %}
+            <form action="{% url 'store:order_reorder' order.id %}" method="post" class="m-0">
+                {% csrf_token %}
+                <button type="submit" class="btn btn-primary btn-sm">
+                    <i class="fas fa-redo me-1"></i> Buy Again
+                </button>
+            </form>
+            {% if order.status == 'pending' %}
+                <form action="{% url 'store:order_cancel' order.id %}" method="post" class="m-0" onsubmit="return confirm('Cancel Order #{{ order.id }}? Stock will be restored.');">
+                    {% csrf_token %}
+                    <button type="submit" class="btn btn-outline-danger btn-sm">
+                        <i class="fas fa-times me-1"></i> Cancel Order
+                    </button>
+                </form>
+            {% endif %}
+            <a href="{% url 'store:order_invoice_pdf' order.id %}" class="btn btn-outline-primary btn-sm">
+                <i class="fas fa-file-pdf me-1"></i> Download PDF
+            </a>
+            <button type="button" onclick="window.print()" class="btn btn-outline-secondary btn-sm">
+                <i class="fas fa-print me-1"></i> Print
+            </button>
+        </div>
+    </div>
+
+    {% if order.status != 'cancelled' %}
+        <div class="checkout-steps mb-4">
+            <div class="checkout-step {% if order.status == 'pending' %}active{% else %}completed{% endif %}">
+                <span class="checkout-step-num"><i class="fas fa-check"></i></span>
+                <span>Placed</span>
+            </div>
+            <span class="checkout-step-line {% if order.status in 'processing,shipped,delivered' %}completed{% endif %}"></span>
+            <div class="checkout-step {% if order.status == 'processing' %}active{% elif order.status in 'shipped,delivered' %}completed{% endif %}">
+                <span class="checkout-step-num">2</span>
+                <span>Processing</span>
+            </div>
+            <span class="checkout-step-line {% if order.status in 'shipped,delivered' %}completed{% endif %}"></span>
+            <div class="checkout-step {% if order.status == 'shipped' %}active{% elif order.status == 'delivered' %}completed{% endif %}">
+                <span class="checkout-step-num">3</span>
+                <span>Shipped</span>
+            </div>
+            <span class="checkout-step-line {% if order.status == 'delivered' %}completed{% endif %}"></span>
+            <div class="checkout-step {% if order.status == 'delivered' %}active{% endif %}">
+                <span class="checkout-step-num">4</span>
+                <span>Delivered</span>
+            </div>
+        </div>
+    {% endif %}
+
+    <div class="row g-4">
+        <div class="col-lg-8">
+            <!-- Order Items -->
+            <div class="card mb-4">
+                <div class="card-header py-3">
+                    <h5 class="mb-0 fw-bold"><i class="fas fa-box-open text-primary me-2"></i>Order Items</h5>
+                </div>
+                <div class="card-body p-4">
+                    {% for item in order.items.all %}
+                        <div class="d-flex align-items-center justify-content-between gap-3 mb-3 pb-3 border-bottom">
+                            <div class="d-flex align-items-center gap-3">
+                                {% if item.product.image %}
+                                    <img src="{{ item.product.image.url }}" class="order-item-thumb" alt="{{ item.product.name }}">
+                                {% else %}
+                                    <div class="order-item-thumb d-flex align-items-center justify-content-center">
+                                        <i class="fas fa-baseball-bat-ball fa-lg text-muted"></i>
+                                    </div>
+                                {% endif %}
+                                <div>
+                                    <h6 class="mb-1 fw-semibold">{{ item.product.name }}</h6>
+                                    <small class="text-muted">
+                                        ₹{{ item.price }} × {{ item.quantity }}
+                                        {% if item.selected_size %} · Size: <strong>{{ item.selected_size }}</strong>{% endif %}
+                                    </small>
+                                </div>
+                            </div>
+                            <div class="text-end text-nowrap">
+                                <span class="fw-bold">{{ item.quantity }} × ₹{{ item.price }}</span>
+                            </div>
+                        </div>
+                    {% endfor %}
+
+                    <div class="d-flex justify-content-between align-items-center pt-2">
+                        <h5 class="mb-0">Total Amount:</h5>
+                        <h4 class="text-primary fw-bold mb-0">₹{{ order.total_amount }}</h4>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Shipping Information -->
+            <div class="card mb-4">
+                <div class="card-header py-3">
+                    <h5 class="mb-0 fw-bold"><i class="fas fa-location-dot text-primary me-2"></i>Shipping &amp; Payment Details</h5>
+                </div>
+                <div class="card-body p-4">
+                    <div class="row g-4">
+                        <div class="col-md-6">
+                            <h6 class="fw-bold text-muted text-uppercase small mb-2">Shipping Address</h6>
+                            <p class="mb-1"><strong>{{ order.full_name }}</strong></p>
+                            <p class="mb-1">{{ order.address }}</p>
+                            <p class="mb-1">{{ order.city }}, {{ order.postal_code }}</p>
+                            <p class="mb-1 text-muted small">{{ order.email }}</p>
+                            <p class="mb-0 text-muted small">{{ order.phone }}</p>
+                        </div>
+                        <div class="col-md-6">
+                            <h6 class="fw-bold text-muted text-uppercase small mb-2">Order Info</h6>
+                            <p class="mb-2"><strong>Order ID:</strong> #{{ order.id }}</p>
+                            <p class="mb-2"><strong>Payment Method:</strong> {{ order.payment.get_payment_method_display }}</p>
+                            <p class="mb-2"><strong>Payment Status:</strong>
+                                <span class="badge
+                                    {% if order.payment.status == 'completed' %}bg-success
+                                    {% elif order.payment.status == 'pending' %}bg-warning text-dark
+                                    {% elif order.payment.status == 'failed' %}bg-danger
+                                    {% else %}bg-secondary{% endif %}">
+                                    {{ order.payment.get_status_display }}
+                                </span>
+                            </p>
+                            <p class="mb-0"><strong>Order Status:</strong>
+                                <span class="badge
+                                    {% if order.status == 'delivered' %}bg-success
+                                    {% elif order.status == 'shipped' %}bg-info text-dark
+                                    {% elif order.status == 'processing' %}bg-warning text-dark
+                                    {% elif order.status == 'cancelled' %}bg-danger
+                                    {% else %}bg-secondary{% endif %}">
+                                    {{ order.get_status_display }}
+                                </span>
+                            </p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 30-Day Return / Exchange Section -->
+            {% if order.status == 'delivered' or order.return_request %}
+                <div class="card mt-4 no-print">
+                    <div class="card-header py-3">
+                        <h5 class="mb-0 fw-bold"><i class="fas fa-undo text-primary me-2"></i>Return &amp; Exchange (30-Day Policy)</h5>
+                    </div>
+                    <div class="card-body p-4">
+                        {% if order.return_request %}
+                            <div class="alert alert-info mb-0">
+                                <strong>{{ order.return_request.get_request_type_display }}</strong> —
+                                Status: <span class="badge bg-primary">{{ order.return_request.get_status_display }}</span>
+                                <div class="small mt-2">Reason: {{ order.return_request.reason }}</div>
+                            </div>
+                        {% else %}
+                            <form action="{% url 'store:order_return_request' order.id %}" method="post">
+                                {% csrf_token %}
+                                <div class="row g-3">
+                                    <div class="col-md-4">
+                                        <label class="form-label small fw-semibold">Request Type</label>
+                                        <select name="request_type" class="form-select">
+                                            <option value="return">Return &amp; Refund</option>
+                                            <option value="exchange">Size / Item Exchange</option>
+                                        </select>
+                                    </div>
+                                    <div class="col-md-8">
+                                        <label class="form-label small fw-semibold">Reason</label>
+                                        <input type="text" name="reason" class="form-control" placeholder="Describe size issue or product defect..." required minlength="5">
+                                    </div>
+                                </div>
+                                <button type="submit" class="btn btn-outline-primary btn-sm mt-3">
+                                    Submit Request
+                                </button>
+                            </form>
+                        {% endif %}
+                    </div>
+                </div>
+            {% endif %}
+        </div>
+
+        <div class="col-lg-4">
+            <!-- Order Summary -->
+            <div class="card mb-4">
+                <div class="card-header py-3">
+                    <h5 class="mb-0 fw-bold">Order Summary</h5>
+                </div>
+                <div class="card-body p-4">
+                    <div class="d-flex justify-content-between mb-2">
+                        <span>Subtotal:</span>
+                        <span>₹{% if order.subtotal_amount %}{{ order.subtotal_amount }}{% else %}{{ order.total_amount }}{% endif %}</span>
+                    </div>
+                    {% if order.discount_amount > 0 %}
+                        <div class="d-flex justify-content-between mb-2 text-success">
+                            <span>Discount{% if order.promo_code %} ({{ order.promo_code }}){% endif %}:</span>
+                            <span>-₹{{ order.discount_amount }}</span>
+                        </div>
+                    {% endif %}
+                    <div class="d-flex justify-content-between mb-2">
+                        <span>Shipping:</span>
+                        <span class="{% if order.shipping_amount == 0 %}text-success fw-medium{% endif %}">
+                            {% if order.shipping_amount == 0 %}Free{% else %}₹{{ order.shipping_amount }}{% endif %}
+                        </span>
+                    </div>
+                    <div class="d-flex justify-content-between mb-2">
+                        <span>GST (12%):</span>
+                        <span>₹{{ order.tax_amount|floatformat:2 }}</span>
+                    </div>
+                    <hr>
+                    <div class="d-flex justify-content-between mb-4">
+                        <h5 class="mb-0">Total:</h5>
+                        <h5 class="text-primary fw-bold mb-0">₹{{ order.total_amount }}</h5>
+                    </div>
+
+                    <div class="d-grid gap-2 no-print">
+                        <a href="{% url 'store:order_history' %}" class="btn btn-outline-primary">
+                            <i class="fas fa-arrow-left me-1"></i> Back to Orders
+                        </a>
+                        <a href="{% url 'store:product_list' %}" class="btn btn-primary">
+                            <i class="fas fa-shopping-bag me-1"></i> Continue Shopping
+                        </a>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Timeline -->
+            <div class="card">
+                <div class="card-header py-3">
+                    <h6 class="mb-0 fw-bold">Order Timeline</h6>
+                </div>
+                <div class="card-body p-4">
+                    <div class="timeline">
+                        <div class="timeline-item">
+                            <small class="text-muted">{{ order.created|date:"M d, Y H:i" }}</small>
+                            <p class="mb-0 fw-medium">Order placed</p>
+                        </div>
+                        {% if order.status != 'pending' %}
+                            <div class="timeline-item mb-0">
+                                <small class="text-muted">{{ order.updated|date:"M d, Y H:i" }}</small>
+                                <p class="mb-0 fw-medium">Order {{ order.get_status_display }}</p>
+                            </div>
+                        {% endif %}
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<style>
+.order-item-thumb {
+    width: 68px;
+    height: 68px;
+    object-fit: contain;
+    background: var(--studio-bg);
+    padding: 6px;
+    border-radius: 0.65rem;
+    border: 1px solid var(--border-subtle);
+    flex-shrink: 0;
+}
+
+.timeline-item {
+    border-left: 2px solid var(--border-subtle);
+    padding-left: 16px;
+    margin-bottom: 16px;
+    position: relative;
+}
+
+.timeline-item:before {
+    content: '';
+    position: absolute;
+    left: -6px;
+    top: 5px;
+    width: 10px;
+    height: 10px;
+    border-radius: 50%;
+    background: var(--brand-green);
+    box-shadow: 0 0 0 3px rgba(22, 163, 74, 0.2);
+}
+</style>
+{% endblock %}

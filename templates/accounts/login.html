@@ -1,0 +1,297 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}Login - PitchCraft{% endblock %}
+
+{% block extra_css %}
+<style>
+    .auth-canvas {
+        min-height: calc(100vh - 140px);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        padding: 3rem 1rem;
+        background: radial-gradient(circle at 20% 20%, rgba(56, 189, 248, 0.14), transparent 45%),
+                    radial-gradient(circle at 80% 80%, rgba(22, 163, 74, 0.14), transparent 45%),
+                    linear-gradient(135deg, #0b1623 0%, #0f2438 50%, #09131d 100%);
+    }
+
+    .auth-split-card {
+        width: 100%;
+        max-width: 920px;
+        background: #161d37;
+        border-radius: 20px;
+        border: 1px solid rgba(255, 255, 255, 0.07);
+        box-shadow: 0 28px 70px rgba(0, 0, 0, 0.52);
+        overflow: hidden;
+        color: #f8fafc;
+    }
+
+    .auth-left-panel {
+        padding: 2.75rem 2rem 1.5rem;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: space-between;
+        text-align: center;
+        background: #161d37;
+        position: relative;
+    }
+
+    .auth-brand-badge {
+        display: inline-flex;
+        align-items: center;
+        gap: 0.6rem;
+        font-family: 'Outfit', sans-serif;
+        font-weight: 800;
+        font-size: 1.35rem;
+        letter-spacing: 0.04em;
+        color: #ffffff;
+    }
+
+    .auth-brand-badge img {
+        width: 30px;
+        height: 30px;
+        border-radius: 8px;
+    }
+
+    .auth-tagline {
+        color: #94a3b8;
+        font-size: 0.88rem;
+        margin-top: 0.45rem;
+        margin-bottom: 1.25rem;
+    }
+
+    .auth-hero-art {
+        width: 100%;
+        max-width: 320px;
+        max-height: 320px;
+        object-fit: contain;
+        user-select: none;
+    }
+
+    .auth-right-panel {
+        padding: 3rem 2.75rem;
+        display: flex;
+        flex-direction: column;
+        justify-content: center;
+        background: #161d37;
+    }
+
+    .auth-heading {
+        font-family: 'Outfit', sans-serif;
+        font-weight: 700;
+        font-size: 1.85rem;
+        color: #ffffff;
+        text-align: center;
+        margin-bottom: 1.75rem;
+    }
+
+    .auth-input-wrap {
+        position: relative;
+        margin-bottom: 1rem;
+    }
+
+    .auth-right-panel input[type="text"],
+    .auth-right-panel input[type="email"],
+    .auth-right-panel input[type="password"] {
+        width: 100%;
+        background: #242d48;
+        border: 1px solid rgba(255, 255, 255, 0.08);
+        color: #f8fafc;
+        border-radius: 8px;
+        padding: 0.78rem 2.75rem 0.78rem 1rem;
+        font-size: 0.94rem;
+        outline: none;
+        transition: border-color 0.22s ease, box-shadow 0.22s ease, background-color 0.22s ease;
+    }
+
+    .auth-right-panel input::placeholder {
+        color: #8b98b8;
+    }
+
+    .auth-right-panel input:focus {
+        background: #293352;
+        border-color: #5bc0f8;
+        box-shadow: 0 0 0 3px rgba(91, 192, 248, 0.18);
+    }
+
+    .auth-eye-btn {
+        position: absolute;
+        top: 50%;
+        right: 12px;
+        transform: translateY(-50%);
+        background: none;
+        border: none;
+        color: #8b98b8;
+        cursor: pointer;
+        padding: 4px;
+        transition: color 0.2s ease;
+    }
+
+    .auth-eye-btn:hover {
+        color: #f8fafc;
+    }
+
+    .auth-cta-btn {
+        background: #5bc0f8;
+        color: #0b1623;
+        border: none;
+        border-radius: 8px;
+        padding: 0.65rem 2rem;
+        font-weight: 700;
+        font-size: 0.95rem;
+        transition: transform 0.2s var(--ease-smooth), background-color 0.2s ease, box-shadow 0.2s ease;
+    }
+
+    .auth-cta-btn:hover {
+        background: #7cd0ff;
+        color: #0b1623;
+        transform: translateY(-1px);
+        box-shadow: 0 8px 20px rgba(91, 192, 248, 0.3);
+    }
+
+    .auth-muted-link {
+        color: #94a3b8;
+        font-size: 0.85rem;
+        text-decoration: none;
+    }
+
+    .auth-muted-link:hover {
+        color: #e2e8f0;
+    }
+
+    .auth-divider {
+        display: flex;
+        align-items: center;
+        gap: 0.85rem;
+        margin: 1.6rem 0 1.2rem;
+        color: #64748b;
+        font-size: 0.8rem;
+    }
+
+    .auth-divider::before,
+    .auth-divider::after {
+        content: "";
+        flex: 1;
+        height: 1px;
+        background: rgba(255, 255, 255, 0.08);
+    }
+
+    .auth-accent-link {
+        color: #5bc0f8;
+        font-weight: 600;
+        text-decoration: none;
+    }
+
+    .auth-accent-link:hover {
+        color: #93d9ff;
+        text-decoration: underline;
+    }
+
+    .footer {
+        margin-top: 0 !important;
+    }
+
+    @media (max-width: 991.98px) {
+        .auth-left-panel {
+            padding: 2rem 1.5rem 0.75rem;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.06);
+        }
+        .auth-hero-art {
+            max-height: 210px;
+        }
+        .auth-right-panel {
+            padding: 2rem 1.5rem 2.5rem;
+        }
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="auth-canvas">
+    <div class="auth-split-card">
+        <div class="row g-0 align-items-stretch">
+            <!-- Left Visual Panel (Cricket Only) -->
+            <div class="col-lg-6 auth-left-panel">
+                <div>
+                    <div class="auth-brand-badge justify-content-center">
+                        <img src="{% static 'images/logo.svg' %}?v=1" alt="PitchCraft">
+                        <span>PITCHCRAFT</span>
+                    </div>
+                    <p class="auth-tagline">Willow, leather &amp; precision for every innings</p>
+                </div>
+                <img src="{% static 'images/cricket-auth-art.svg' %}?v=3" alt="Cricket Batsman" class="auth-hero-art">
+            </div>
+
+            <!-- Right Login Form Panel -->
+            <div class="col-lg-6 auth-right-panel">
+                <h2 class="auth-heading">Login</h2>
+
+                {% if form.non_field_errors %}
+                    <div class="alert alert-danger py-2 small mb-3">
+                        {{ form.non_field_errors.0 }}
+                    </div>
+                {% endif %}
+
+                <form method="post" novalidate>
+                    {% csrf_token %}
+
+                    <div class="auth-input-wrap">
+                        {{ form.username }}
+                        {% if form.username.errors %}
+                            <div class="text-danger small mt-1">{{ form.username.errors.0 }}</div>
+                        {% endif %}
+                    </div>
+
+                    <div class="auth-input-wrap">
+                        {{ form.password }}
+                        <button type="button" class="auth-eye-btn js-toggle-pw" data-target="{{ form.password.id_for_label }}" aria-label="Show password">
+                            <i class="fas fa-eye-slash"></i>
+                        </button>
+                        {% if form.password.errors %}
+                            <div class="text-danger small mt-1">{{ form.password.errors.0 }}</div>
+                        {% endif %}
+                    </div>
+
+                    <div class="d-flex justify-content-between align-items-center mt-3">
+                        <a href="{% url 'accounts:password_reset' %}" class="auth-muted-link">Forgot Password?</a>
+                        <button type="submit" class="auth-cta-btn">Login</button>
+                    </div>
+                </form>
+
+                <div class="auth-divider">or</div>
+
+                <div class="text-center small" style="color: #94a3b8;">
+                    Don't have an Account?
+                    <a href="{% url 'accounts:register' %}" class="auth-accent-link ms-1">Sign Up</a>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+document.addEventListener('DOMContentLoaded', function () {
+    const userInput = document.getElementById('{{ form.username.id_for_label }}');
+    const passInput = document.getElementById('{{ form.password.id_for_label }}');
+    if (userInput) userInput.placeholder = 'Username';
+    if (passInput) passInput.placeholder = 'Password';
+
+    document.querySelectorAll('.js-toggle-pw').forEach(function (btn) {
+        btn.addEventListener('click', function () {
+            const target = document.getElementById(this.dataset.target);
+            if (!target) return;
+            const isPw = target.type === 'password';
+            target.type = isPw ? 'text' : 'password';
+            const icon = this.querySelector('i');
+            if (icon) {
+                icon.className = isPw ? 'fas fa-eye' : 'fas fa-eye-slash';
+            }
+        });
+    });
+});
+</script>
+{% endblock %}

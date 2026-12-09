@@ -1,0 +1,52 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" width="512" height="512">
+  <defs>
+    <linearGradient id="shieldBg" x1="10%" y1="0%" x2="90%" y2="100%">
+      <stop offset="0%" stop-color="#0f1f28"/>
+      <stop offset="55%" stop-color="#0a141b"/>
+      <stop offset="100%" stop-color="#06140e"/>
+    </linearGradient>
+    <linearGradient id="rimStroke" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#4ade80" stop-opacity="0.85"/>
+      <stop offset="50%" stop-color="#16a34a" stop-opacity="0.55"/>
+      <stop offset="100%" stop-color="#f59e0b" stop-opacity="0.75"/>
+    </linearGradient>
+    <linearGradient id="stumpWhite" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#ffffff"/>
+      <stop offset="100%" stop-color="#cbd5e1"/>
+    </linearGradient>
+    <linearGradient id="swooshEmerald" x1="0%" y1="100%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#15803d"/>
+      <stop offset="55%" stop-color="#22c55e"/>
+      <stop offset="100%" stop-color="#86efac"/>
+    </linearGradient>
+    <radialGradient id="ballGlow" cx="35%" cy="30%" r="70%">
+      <stop offset="0%" stop-color="#fca5a5"/>
+      <stop offset="45%" stop-color="#dc2626"/>
+      <stop offset="100%" stop-color="#7f1d1d"/>
+    </radialGradient>
+  </defs>
+
+  <!-- Sleek Dark Obsidian Crest -->
+  <rect x="6" y="6" width="116" height="116" rx="28" fill="url(#shieldBg)"/>
+  <rect x="8.5" y="8.5" width="111" height="111" rx="25.5" fill="none" stroke="url(#rimStroke)" stroke-width="2.5"/>
+
+  <!-- Subtle top-left studio sheen -->
+  <path d="M 14 36 C 14 20, 24 12, 42 12 L 96 12 C 74 36, 42 54, 14 60 Z" fill="#ffffff" opacity="0.045"/>
+
+  <!-- Three precision angled stumps (PitchCraft monogram silhouette) -->
+  <g transform="skewX(-9) translate(16, 0)">
+    <rect x="40" y="34" width="7.5" height="60" rx="3.75" fill="url(#stumpWhite)"/>
+    <rect x="55" y="28" width="7.5" height="66" rx="3.75" fill="url(#stumpWhite)"/>
+    <rect x="70" y="34" width="7.5" height="60" rx="3.75" fill="url(#stumpWhite)" opacity="0.88"/>
+    <!-- Precision Bails -->
+    <rect x="38.5" y="26.5" width="16" height="4" rx="2" fill="#f59e0b"/>
+    <rect x="60.5" y="26.5" width="16" height="4" rx="2" fill="#f59e0b"/>
+  </g>
+
+  <!-- Dynamic Emerald Blade / Trajectory Swoosh -->
+  <path d="M 24 88 C 44 96, 80 86, 102 52 C 92 78, 62 104, 24 96 Z" fill="url(#swooshEmerald)"/>
+
+  <!-- Precision Crimson Ball Accent -->
+  <circle cx="94" cy="40" r="10.5" fill="url(#ballGlow)" stroke="#0a141b" stroke-width="2"/>
+  <path d="M 87 34 C 92 38, 95 41, 100 46" fill="none" stroke="#ffffff" stroke-width="1.5" stroke-linecap="round" stroke-dasharray="2 2"/>
+</svg>

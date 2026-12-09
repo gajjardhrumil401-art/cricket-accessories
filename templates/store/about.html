@@ -1,0 +1,229 @@
+{% extends 'base.html' %}
+
+{% block title %}About Us - PitchCraft{% endblock %}
+
+{% block content %}
+<div class="container py-4">
+    <!-- Hero Section -->
+    <div class="row mb-5">
+        <div class="col-12 text-center">
+            <h1 class="display-4 fw-bold mb-3">About PitchCraft</h1>
+            <p class="lead text-muted">Your trusted partner for premium cricket equipment since 2020</p>
+        </div>
+    </div>
+
+    <!-- Our Story -->
+    <div class="row mb-5">
+        <div class="col-md-6">
+            <h2 class="mb-3">Our Story</h2>
+            <p class="mb-3">
+                Founded by passionate cricketers, PitchCraft has been serving the cricket community with high-quality equipment and accessories. We understand the needs of players at every level - from beginners to professionals.
+            </p>
+            <p class="mb-3">
+                Our mission is to provide cricket enthusiasts with access to the best equipment at competitive prices, ensuring everyone can enjoy the sport they love with the right gear.
+            </p>
+            <p>
+                We carefully curate our product selection, partnering with renowned brands and manufacturers to bring you only the finest cricket equipment available in the market.
+            </p>
+        </div>
+        <div class="col-md-6">
+            {% if showcase_products %}
+                <div class="row g-3">
+                    {% for item in showcase_products %}
+                        <div class="col-6">
+                            <a href="{% url 'store:product_detail' item.id item.slug %}" class="text-decoration-none">
+                                <div class="card product-card p-2 text-center">
+                                    <img src="{{ item.image.url }}" alt="{{ item.name }}" class="img-fluid studio-thumb w-100" style="height: 165px;" loading="lazy">
+                                    <div class="small fw-semibold text-truncate mt-2">{{ item.name }}</div>
+                                </div>
+                            </a>
+                        </div>
+                    {% endfor %}
+                </div>
+            {% else %}
+                <div class="bg-light rounded d-flex align-items-center justify-content-center" style="height: 400px;">
+                    <i class="fas fa-store fa-5x text-muted"></i>
+                </div>
+            {% endif %}
+        </div>
+    </div>
+
+    <!-- Our Values -->
+    <div class="row mb-5">
+        <div class="col-12">
+            <h2 class="text-center mb-4">Our Values</h2>
+            <div class="row text-center">
+                <div class="col-md-4 mb-4">
+                    <div class="card h-100">
+                        <div class="card-body">
+                            <i class="fas fa-award fa-3x text-primary mb-3"></i>
+                            <h5>Quality Assurance</h5>
+                            <p class="text-muted">We guarantee the quality of every product we sell, ensuring durability and performance.</p>
+                        </div>
+                    </div>
+                </div>
+                <div class="col-md-4 mb-4">
+                    <div class="card h-100">
+                        <div class="card-body">
+                            <i class="fas fa-users fa-3x text-primary mb-3"></i>
+                            <h5>Customer First</h5>
+                            <p class="text-muted">Our customers are at the heart of everything we do. Your satisfaction is our priority.</p>
+                        </div>
+                    </div>
+                </div>
+                <div class="col-md-4 mb-4">
+                    <div class="card h-100">
+                        <div class="card-body">
+                            <i class="fas fa-baseball-bat-ball fa-3x text-primary mb-3"></i>
+                            <h5>Passion for Cricket</h5>
+                            <p class="text-muted">We live and breathe cricket, sharing your passion for this amazing sport.</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- What We Offer -->
+    <div class="row mb-5">
+        <div class="col-md-6">
+            <h2 class="mb-3">What We Offer</h2>
+            <ul class="list-unstyled">
+                <li class="mb-3">
+                    <i class="fas fa-check-circle text-success me-2"></i>
+                    <strong>Wide Range of Products:</strong> From bats and balls to protective gear and accessories
+                </li>
+                <li class="mb-3">
+                    <i class="fas fa-check-circle text-success me-2"></i>
+                    <strong>Expert Advice:</strong> Our team consists of experienced cricketers ready to help you choose the right equipment
+                </li>
+                <li class="mb-3">
+                    <i class="fas fa-check-circle text-success me-2"></i>
+                    <strong>Competitive Pricing:</strong> Best prices guaranteed without compromising on quality
+                </li>
+                <li class="mb-3">
+                    <i class="fas fa-check-circle text-success me-2"></i>
+                    <strong>Fast Delivery:</strong> Quick and reliable shipping across the country
+                </li>
+                <li class="mb-3">
+                    <i class="fas fa-check-circle text-success me-2"></i>
+                    <strong>Easy Returns:</strong> Hassle-free return policy for your peace of mind
+                </li>
+            </ul>
+        </div>
+        <div class="col-md-6">
+            <div class="card bg-light">
+                <div class="card-body">
+                    <h5 class="card-title">Product Categories</h5>
+                    <div class="row">
+                        <div class="col-6">
+                            <ul class="list-unstyled">
+                                <li><i class="fas fa-baseball-bat-ball text-primary me-2"></i> Cricket Bats</li>
+                                <li><i class="fas fa-circle text-primary me-2"></i> Cricket Balls</li>
+                                <li><i class="fas fa-shield-alt text-primary me-2"></i> Protective Gear</li>
+                                <li><i class="fas fa-mitten text-primary me-2"></i> Gloves</li>
+                            </ul>
+                        </div>
+                        <div class="col-6">
+                            <ul class="list-unstyled">
+                                <li><i class="fas fa-helmet-safety text-primary me-2"></i> Helmets</li>
+                                <li><i class="fas fa-tshirt text-primary me-2"></i> Clothing</li>
+                                <li><i class="fas fa-shoe-prints text-primary me-2"></i> Footwear</li>
+                                <li><i class="fas fa-toolbox text-primary me-2"></i> Accessories</li>
+                            </ul>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Team Section -->
+    <div class="row mb-5">
+        <div class="col-12">
+            <h2 class="text-center mb-4">Meet Our Team</h2>
+            <div class="row text-center">
+                <div class="col-md-4 mb-4">
+                    <div class="card">
+                        <div class="card-body">
+                            <div class="mb-3">
+                                <i class="fas fa-user-circle fa-4x text-primary"></i>
+                            </div>
+                            <h5>Smit Piprotar</h5>
+                            <p class="text-muted">Founder & CEO</p>
+                            <p class="small">Former professional cricketer with 15+ years of experience in the sport.</p>
+                        </div>
+                    </div>
+                </div>
+                <div class="col-md-4 mb-4">
+                    <div class="card">
+                        <div class="card-body">
+                            <div class="mb-3">
+                                <i class="fas fa-user-circle fa-4x text-primary"></i>
+                            </div>
+                            <h5>Tanish Ghelani</h5>
+                            <p class="text-muted">Operations Manager</p>
+                            <p class="small">Ensuring smooth operations and excellent customer service.</p>
+                        </div>
+                    </div>
+                </div>
+                <div class="col-md-4 mb-4">
+                    <div class="card">
+                        <div class="card-body">
+                            <div class="mb-3">
+                                <i class="fas fa-user-circle fa-4x text-primary"></i>
+                            </div>
+                            <h5>Man Anghan</h5>
+                            <p class="text-muted">Product Expert</p>
+                            <p class="small">Cricket equipment specialist helping customers make informed choices.</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Stats Section -->
+    <div class="row mb-5">
+        <div class="col-12">
+            <div class="card bg-primary text-white">
+                <div class="card-body">
+                    <div class="row text-center">
+                        <div class="col-md-3 mb-3">
+                            <h3 class="display-4">5000+</h3>
+                            <p>Happy Customers</p>
+                        </div>
+                        <div class="col-md-3 mb-3">
+                            <h3 class="display-4">200+</h3>
+                            <p>Products</p>
+                        </div>
+                        <div class="col-md-3 mb-3">
+                            <h3 class="display-4">50+</h3>
+                            <p>Brands</p>
+                        </div>
+                        <div class="col-md-3 mb-3">
+                            <h3 class="display-4">4.8★</h3>
+                            <p>Average Rating</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- CTA Section -->
+    <div class="row">
+        <div class="col-12 text-center">
+            <div class="card bg-light">
+                <div class="card-body py-5">
+                    <h2 class="mb-3">Ready to Gear Up?</h2>
+                    <p class="lead mb-4">Browse our extensive collection of cricket accessories and find everything you need for your game.</p>
+                    <a href="{% url 'store:product_list' %}" class="btn btn-primary btn-lg">
+                        <i class="fas fa-shopping-bag"></i> Shop Now
+                    </a>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

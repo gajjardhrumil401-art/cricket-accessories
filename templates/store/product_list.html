@@ -1,0 +1,298 @@
+{% extends 'base.html' %}
+
+{% block title %}
+    {% if category %}{{ category.name }} - {% endif %}Products - PitchCraft
+{% endblock %}
+
+{% block content %}
+<div class="container py-4">
+    <!-- Page Header + Mobile Filter Trigger -->
+    <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-4">
+        <div>
+            <h1 class="fw-bold mb-1">
+                {% if category %}{{ category.name }}{% else %}All Products{% endif %}
+            </h1>
+            <p class="text-muted mb-0 small">Showing {{ products|length }} pro-grade cricket items</p>
+        </div>
+        <button class="btn btn-outline-primary d-lg-none" type="button" data-bs-toggle="offcanvas" data-bs-target="#mobileFiltersDrawer" aria-controls="mobileFiltersDrawer">
+            <i class="fas fa-sliders-h me-1"></i> Filters &amp; Sort
+        </button>
+    </div>
+
+    <div class="row">
+        <!-- Desktop Filters Sidebar -->
+        <div class="col-lg-3 mb-4 d-none d-lg-block">
+            <div class="card">
+                <div class="card-header py-3">
+                    <h5 class="mb-0 fw-bold"><i class="fas fa-filter text-primary me-2"></i>Filters</h5>
+                </div>
+                <div class="card-body">
+                    <form method="get" class="mb-4">
+                        <div class="mb-3">
+                            <label for="search" class="form-label small fw-semibold">Search</label>
+                            <input type="text" class="form-control" id="search" name="q" value="{{ query|default:'' }}" placeholder="Search products...">
+                        </div>
+
+                        <div class="mb-3">
+                            <label class="form-label small fw-semibold">Price Range (₹)</label>
+                            <div class="row g-2">
+                                <div class="col-6">
+                                    <input type="number" class="form-control" name="min_price" placeholder="Min" value="{{ min_price|default:'' }}">
+                                </div>
+                                <div class="col-6">
+                                    <input type="number" class="form-control" name="max_price" placeholder="Max" value="{{ max_price|default:'' }}">
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="mb-3">
+                            <label for="sort" class="form-label small fw-semibold">Sort By</label>
+                            <select class="form-select js-auto-submit" id="sort" name="sort">
+                                <option value="">Default</option>
+                                <option value="name" {% if sort == 'name' %}selected{% endif %}>Name (A-Z)</option>
+                                <option value="price_low" {% if sort == 'price_low' %}selected{% endif %}>Price (Low to High)</option>
+                                <option value="price_high" {% if sort == 'price_high' %}selected{% endif %}>Price (High to Low)</option>
+                                <option value="newest" {% if sort == 'newest' %}selected{% endif %}>Newest First</option>
+                            </select>
+                        </div>
+
+                        <button type="submit" class="btn btn-primary w-100">Apply Filters</button>
+                        <a href="{% url 'store:product_list' %}" class="btn btn-outline-secondary w-100 mt-2">Clear</a>
+                    </form>
+
+                    <h6 class="mt-4 mb-3 fw-bold">Categories</h6>
+                    <div class="list-group">
+                        <a href="{% url 'store:product_list' %}" class="list-group-item list-group-item-action {% if not category %}active{% endif %}">
+                            All Products
+                        </a>
+                        {% for cat in categories %}
+                            <a href="{% url 'store:product_list_by_category' cat.slug %}" class="list-group-item list-group-item-action {% if category and category.slug == cat.slug %}active{% endif %}">
+                                {{ cat.name }}
+                            </a>
+                        {% endfor %}
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Products Grid -->
+        <div class="col-lg-9">
+            <!-- Active Filter Chips -->
+            {% if has_active_filters %}
+                <div class="d-flex flex-wrap align-items-center gap-2 mb-4">
+                    <span class="small text-muted fw-medium">Active filters:</span>
+                    {% if category %}
+                        <a href="{% url 'store:product_list' %}{% if query or min_price or max_price or sort %}?q={{ query|urlencode }}&min_price={{ min_price|urlencode }}&max_price={{ max_price|urlencode }}&sort={{ sort|urlencode }}{% endif %}" class="filter-chip">
+                            <span>Category: {{ category.name }}</span>
+                            <i class="fas fa-times"></i>
+                        </a>
+                    {% endif %}
+                    {% if query %}
+                        <a href="?{% if min_price %}min_price={{ min_price|urlencode }}&{% endif %}{% if max_price %}max_price={{ max_price|urlencode }}&{% endif %}{% if sort %}sort={{ sort|urlencode }}{% endif %}" class="filter-chip">
+                            <span>Search: "{{ query }}"</span>
+                            <i class="fas fa-times"></i>
+                        </a>
+                    {% endif %}
+                    {% if min_price %}
+                        <a href="?{% if query %}q={{ query|urlencode }}&{% endif %}{% if max_price %}max_price={{ max_price|urlencode }}&{% endif %}{% if sort %}sort={{ sort|urlencode }}{% endif %}" class="filter-chip">
+                            <span>Min: ₹{{ min_price }}</span>
+                            <i class="fas fa-times"></i>
+                        </a>
+                    {% endif %}
+                    {% if max_price %}
+                        <a href="?{% if query %}q={{ query|urlencode }}&{% endif %}{% if min_price %}min_price={{ min_price|urlencode }}&{% endif %}{% if sort %}sort={{ sort|urlencode }}{% endif %}" class="filter-chip">
+                            <span>Max: ₹{{ max_price }}</span>
+                            <i class="fas fa-times"></i>
+                        </a>
+                    {% endif %}
+                    {% if sort_label %}
+                        <a href="?{% if query %}q={{ query|urlencode }}&{% endif %}{% if min_price %}min_price={{ min_price|urlencode }}&{% endif %}{% if max_price %}max_price={{ max_price|urlencode }}{% endif %}" class="filter-chip">
+                            <span>{{ sort_label }}</span>
+                            <i class="fas fa-times"></i>
+                        </a>
+                    {% endif %}
+                    <a href="{% url 'store:product_list' %}" class="small text-danger text-decoration-none fw-semibold ms-1">Reset All</a>
+                </div>
+            {% endif %}
+
+            {% if products %}
+                <div class="row">
+                    {% for product in products %}
+                        <div class="col-lg-4 col-md-6 mb-4 reveal-on-scroll">
+                            <div class="card product-card h-100">
+                                <div class="product-img-wrap">
+                                    {% if product.featured %}
+                                        <span class="badge bg-warning text-dark product-badge-overlay">Featured</span>
+                                    {% elif product.stock > 0 and product.stock <= 5 %}
+                                        <span class="badge bg-danger product-badge-overlay">Low Stock</span>
+                                    {% endif %}
+                                    <div class="product-card-actions-overlay">
+                                        <button
+                                            type="button"
+                                            class="product-overlay-btn js-wishlist-btn {% if product.id in wishlist_ids %}active{% endif %}"
+                                            data-wishlist-url="{% url 'store:wishlist_toggle' product.id %}"
+                                            title="Save to Wishlist"
+                                            aria-label="Save {{ product.name }} to wishlist"
+                                        >
+                                            <i class="{% if product.id in wishlist_ids %}fas{% else %}far{% endif %} fa-heart"></i>
+                                        </button>
+                                        <button
+                                            type="button"
+                                            class="product-overlay-btn js-quick-view-btn"
+                                            data-quick-view-url="{% url 'store:product_quick_view' product.id %}"
+                                            title="Quick View"
+                                            aria-label="Quick View {{ product.name }}"
+                                        >
+                                            <i class="fas fa-eye"></i>
+                                        </button>
+                                    </div>
+                                    {% if product.image %}
+                                        <img src="{{ product.image.url }}" class="card-img-top" alt="{{ product.name }}" loading="lazy" style="height: 200px; object-fit: cover;">
+                                    {% else %}
+                                        <div class="card-img-top d-flex align-items-center justify-content-center" style="height: 200px;">
+                                            <i class="fas fa-baseball-bat-ball fa-3x text-muted"></i>
+                                        </div>
+                                    {% endif %}
+                                </div>
+                                <div class="card-body d-flex flex-column">
+                                    <h5 class="card-title">{{ product.name }}</h5>
+                                    <p class="card-text text-muted small">{{ product.description|truncatewords:15 }}</p>
+                                    <div class="rating mb-2">
+                                        {% for i in "12345" %}
+                                            {% if forloop.counter <= product.get_average_rating %}
+                                                <i class="fas fa-star"></i>
+                                            {% else %}
+                                                <i class="far fa-star"></i>
+                                            {% endif %}
+                                        {% endfor %}
+                                        <small class="text-muted">({{ product.get_review_count }})</small>
+                                    </div>
+                                    <div class="mt-auto">
+                                        <div class="d-flex justify-content-between align-items-center">
+                                            <h4 class="text-primary mb-0">₹{{ product.price }}</h4>
+                                            {% if product.stock > 0 %}
+                                                <span class="badge bg-success">In Stock</span>
+                                            {% else %}
+                                                <span class="badge bg-danger">Out of Stock</span>
+                                            {% endif %}
+                                        </div>
+                                        <div class="mt-2 d-flex gap-2">
+                                            <a href="{% url 'store:product_detail' product.id product.slug %}" class="btn btn-primary btn-sm flex-grow-1">View Details</a>
+                                            {% if product.stock > 0 %}
+                                                <form action="{% url 'cart:cart_add' product.id %}" method="post" class="d-inline js-ajax-cart-form" data-product-name="{{ product.name }}">
+                                                    {% csrf_token %}
+                                                    <input type="hidden" name="quantity" value="1">
+                                                    <input type="hidden" name="override" value="False">
+                                                    <button type="submit" class="btn btn-outline-primary btn-sm" title="Add to Cart">
+                                                        <i class="fas fa-cart-plus"></i>
+                                                    </button>
+                                                </form>
+                                            {% endif %}
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    {% endfor %}
+                </div>
+
+                <!-- Pagination -->
+                {% if products.has_other_pages %}
+                    <nav aria-label="Page navigation">
+                        <ul class="pagination justify-content-center">
+                            {% if products.has_previous %}
+                                <li class="page-item">
+                                    <a class="page-link" href="?page={{ products.previous_page_number }}{% if query %}&q={{ query|urlencode }}{% endif %}{% if min_price %}&min_price={{ min_price|urlencode }}{% endif %}{% if max_price %}&max_price={{ max_price|urlencode }}{% endif %}{% if sort %}&sort={{ sort|urlencode }}{% endif %}">Previous</a>
+                                </li>
+                            {% else %}
+                                <li class="page-item disabled"><span class="page-link">Previous</span></li>
+                            {% endif %}
+
+                            {% for num in products.paginator.page_range %}
+                                {% if products.number == num %}
+                                    <li class="page-item active"><span class="page-link">{{ num }}</span></li>
+                                {% elif num > products.number|add:'-3' and num < products.number|add:'3' %}
+                                    <li class="page-item">
+                                        <a class="page-link" href="?page={{ num }}{% if query %}&q={{ query|urlencode }}{% endif %}{% if min_price %}&min_price={{ min_price|urlencode }}{% endif %}{% if max_price %}&max_price={{ max_price|urlencode }}{% endif %}{% if sort %}&sort={{ sort|urlencode }}{% endif %}">{{ num }}</a>
+                                    </li>
+                                {% endif %}
+                            {% endfor %}
+
+                            {% if products.has_next %}
+                                <li class="page-item">
+                                    <a class="page-link" href="?page={{ products.next_page_number }}{% if query %}&q={{ query|urlencode }}{% endif %}{% if min_price %}&min_price={{ min_price|urlencode }}{% endif %}{% if max_price %}&max_price={{ max_price|urlencode }}{% endif %}{% if sort %}&sort={{ sort|urlencode }}{% endif %}">Next</a>
+                                </li>
+                            {% else %}
+                                <li class="page-item disabled"><span class="page-link">Next</span></li>
+                            {% endif %}
+                        </ul>
+                    </nav>
+                {% endif %}
+            {% else %}
+                <div class="card p-5 text-center">
+                    <i class="fas fa-box-open fa-4x text-muted mb-3"></i>
+                    <h4>No products found</h4>
+                    <p class="text-muted mb-4">No cricket gear matched your current filters. Reset filters or browse a popular category:</p>
+                    <div class="d-flex flex-wrap justify-content-center gap-2">
+                        <a href="{% url 'store:product_list' %}" class="btn btn-primary">Reset All Filters</a>
+                        {% for cat in categories|slice:":4" %}
+                            <a href="{% url 'store:product_list_by_category' cat.slug %}" class="btn btn-outline-primary">{{ cat.name }}</a>
+                        {% endfor %}
+                    </div>
+                </div>
+            {% endif %}
+        </div>
+    </div>
+</div>
+
+<!-- Mobile Filters Offcanvas Drawer -->
+<div class="offcanvas offcanvas-start d-lg-none" tabindex="-1" id="mobileFiltersDrawer" aria-labelledby="mobileFiltersLabel">
+    <div class="offcanvas-header border-bottom">
+        <h5 class="offcanvas-title fw-bold" id="mobileFiltersLabel">
+            <i class="fas fa-sliders-h text-primary me-2"></i>Filters &amp; Categories
+        </h5>
+        <button type="button" class="btn-close" data-bs-dismiss="offcanvas" aria-label="Close"></button>
+    </div>
+    <div class="offcanvas-body">
+        <form method="get" class="mb-4">
+            <div class="mb-3">
+                <label class="form-label small fw-semibold">Search</label>
+                <input type="text" class="form-control" name="q" value="{{ query|default:'' }}" placeholder="Search products...">
+            </div>
+            <div class="mb-3">
+                <label class="form-label small fw-semibold">Price Range (₹)</label>
+                <div class="row g-2">
+                    <div class="col-6">
+                        <input type="number" class="form-control" name="min_price" placeholder="Min" value="{{ min_price|default:'' }}">
+                    </div>
+                    <div class="col-6">
+                        <input type="number" class="form-control" name="max_price" placeholder="Max" value="{{ max_price|default:'' }}">
+                    </div>
+                </div>
+            </div>
+            <div class="mb-3">
+                <label class="form-label small fw-semibold">Sort By</label>
+                <select class="form-select" name="sort">
+                    <option value="">Default</option>
+                    <option value="name" {% if sort == 'name' %}selected{% endif %}>Name (A-Z)</option>
+                    <option value="price_low" {% if sort == 'price_low' %}selected{% endif %}>Price (Low to High)</option>
+                    <option value="price_high" {% if sort == 'price_high' %}selected{% endif %}>Price (High to Low)</option>
+                    <option value="newest" {% if sort == 'newest' %}selected{% endif %}>Newest First</option>
+                </select>
+            </div>
+            <button type="submit" class="btn btn-primary w-100">Apply Filters</button>
+            <a href="{% url 'store:product_list' %}" class="btn btn-outline-secondary w-100 mt-2">Clear All</a>
+        </form>
+
+        <h6 class="fw-bold mb-2">Categories</h6>
+        <div class="list-group">
+            <a href="{% url 'store:product_list' %}" class="list-group-item list-group-item-action {% if not category %}active{% endif %}">All Products</a>
+            {% for cat in categories %}
+                <a href="{% url 'store:product_list_by_category' cat.slug %}" class="list-group-item list-group-item-action {% if category and category.slug == cat.slug %}active{% endif %}">
+                    {{ cat.name }}
+                </a>
+            {% endfor %}
+        </div>
+    </div>
+</div>
+{% endblock %}

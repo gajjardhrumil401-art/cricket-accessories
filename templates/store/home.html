@@ -1,0 +1,279 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}PitchCraft — Pro Cricket Gear &amp; Accessories{% endblock %}
+
+{% block content %}
+<!-- Hero Section -->
+<section class="hero-storefront">
+    <div class="container py-3">
+        <div class="row align-items-center g-5">
+            <div class="col-lg-6 text-center text-lg-start">
+                <span class="hero-eyebrow mb-3">
+                    <i class="fas fa-bolt"></i>
+                    <span>PRO-GRADE CRICKET GEAR</span>
+                </span>
+
+                <h1 class="display-4 fw-bold mb-3">
+                    Play Every Innings With <span class="text-primary">Confidence</span>
+                </h1>
+                <p class="lead text-muted mb-4">
+                    Handpicked English &amp; Kashmir willow bats, leather match balls, helmets, pads, and kits built for club pros and weekend strikers.
+                </p>
+
+                <div class="d-flex flex-wrap gap-3 justify-content-center justify-content-lg-start mb-4">
+                    <a href="{% url 'store:product_list' %}" class="btn btn-primary btn-lg px-4 py-3 shadow-sm">
+                        <i class="fas fa-shopping-bag me-2"></i>Shop Collection
+                    </a>
+                    <a href="#categories" class="btn btn-outline-primary btn-lg px-4 py-3">
+                        Browse Categories
+                    </a>
+                </div>
+
+                <div class="d-flex flex-wrap gap-4 justify-content-center justify-content-lg-start text-muted small">
+                    <span><i class="fas fa-shield-halved text-primary me-1"></i> 100% Authentic</span>
+                    <span><i class="fas fa-truck-fast text-primary me-1"></i> Free Delivery</span>
+                    <span><i class="fas fa-tag text-warning me-1"></i> Code <strong>CRICKET10</strong> for 10% Off</span>
+                </div>
+            </div>
+
+            {% if featured_products %}
+            <div class="col-lg-6">
+                <div class="hero-spotlight-grid">
+                    {% for item in featured_products|slice:":3" %}
+                        <a href="{% url 'store:product_detail' item.id item.slug %}" class="hero-spotlight-card">
+                            {% if item.image %}
+                                <img src="{{ item.image.url }}" alt="{{ item.name }}" class="hero-spotlight-img mb-2">
+                            {% endif %}
+                            <div>
+                                <div class="small text-muted">{{ item.category.name }}</div>
+                                <div class="fw-bold text-truncate">{{ item.name }}</div>
+                                <div class="text-primary fw-bold">₹{{ item.price }}</div>
+                            </div>
+                        </a>
+                    {% endfor %}
+                </div>
+            </div>
+            {% endif %}
+        </div>
+    </div>
+</section>
+
+<!-- Categories Section -->
+<section id="categories" class="py-5 reveal-on-scroll">
+    <div class="container">
+        <div class="text-center mb-4">
+            <h2 class="fw-bold mb-1">Shop by Category</h2>
+            <p class="text-muted">Explore equipment tailored for every role on the pitch</p>
+        </div>
+        <div class="row">
+            {% for category in categories %}
+                <div class="col-lg-2 col-md-4 col-sm-6 mb-4 reveal-on-scroll" style="--reveal-delay: {{ forloop.counter0 }}00ms;">
+                    <a href="{% url 'store:product_list_by_category' category.slug %}" class="text-decoration-none">
+                        <div class="card category-card h-100 text-center">
+                            <div class="card-body py-4">
+                                <div class="category-photo-box">
+                                    {% if category.prefetched_products %}
+                                        <img src="{{ category.prefetched_products.0.image.url }}" alt="{{ category.name }}" loading="lazy">
+                                    {% else %}
+                                        <img src="{% static 'images/logo.png' %}?v=4" alt="{{ category.name }}" loading="lazy">
+                                    {% endif %}
+                                </div>
+                                <h6 class="card-title mb-1 text-dark">{{ category.name }}</h6>
+                                <small class="text-muted">{{ category.product_count }} item{{ category.product_count|pluralize }}</small>
+                            </div>
+                        </div>
+                    </a>
+                </div>
+            {% endfor %}
+        </div>
+    </div>
+</section>
+
+<!-- Featured Products -->
+{% if featured_products %}
+<section class="py-5 bg-light reveal-on-scroll">
+    <div class="container">
+        <div class="d-flex justify-content-between align-items-end mb-4 flex-wrap gap-2">
+            <div>
+                <h2 class="fw-bold mb-1">Featured Products</h2>
+                <p class="text-muted mb-0">Top-rated essentials trusted by players</p>
+            </div>
+            <a href="{% url 'store:product_list' %}" class="btn btn-outline-primary btn-sm">
+                View All <i class="fas fa-arrow-right ms-1"></i>
+            </a>
+        </div>
+        <div class="row">
+            {% for product in featured_products %}
+                <div class="col-lg-3 col-md-4 col-sm-6 mb-4 reveal-on-scroll">
+                    <div class="card product-card h-100">
+                        <div class="product-img-wrap">
+                            <span class="badge bg-warning text-dark product-badge-overlay">Featured</span>
+                            <div class="product-card-actions-overlay">
+                                <button
+                                    type="button"
+                                    class="product-overlay-btn js-wishlist-btn {% if product.id in wishlist_ids %}active{% endif %}"
+                                    data-wishlist-url="{% url 'store:wishlist_toggle' product.id %}"
+                                    title="Save to Wishlist"
+                                    aria-label="Save {{ product.name }} to wishlist"
+                                >
+                                    <i class="{% if product.id in wishlist_ids %}fas{% else %}far{% endif %} fa-heart"></i>
+                                </button>
+                                <button
+                                    type="button"
+                                    class="product-overlay-btn js-quick-view-btn"
+                                    data-quick-view-url="{% url 'store:product_quick_view' product.id %}"
+                                    title="Quick View"
+                                    aria-label="Quick View {{ product.name }}"
+                                >
+                                    <i class="fas fa-eye"></i>
+                                </button>
+                            </div>
+                            {% if product.image %}
+                                <img src="{{ product.image.url }}" class="card-img-top" alt="{{ product.name }}" loading="lazy" style="height: 200px; object-fit: cover;">
+                            {% else %}
+                                <div class="card-img-top d-flex align-items-center justify-content-center" style="height: 200px;">
+                                    <i class="fas fa-baseball-bat-ball fa-3x text-muted"></i>
+                                </div>
+                            {% endif %}
+                        </div>
+                        <div class="card-body d-flex flex-column">
+                            <small class="text-muted mb-1">{{ product.category.name }}</small>
+                            <h5 class="card-title">{{ product.name }}</h5>
+                            <p class="card-text text-muted small">{{ product.description|truncatewords:16 }}</p>
+                            <div class="rating mb-2">
+                                {% for i in "12345" %}
+                                    {% if forloop.counter <= product.get_average_rating %}
+                                        <i class="fas fa-star"></i>
+                                    {% else %}
+                                        <i class="far fa-star"></i>
+                                    {% endif %}
+                                {% endfor %}
+                                <small class="text-muted">({{ product.get_review_count }})</small>
+                            </div>
+                            <div class="mt-auto">
+                                <div class="d-flex justify-content-between align-items-center mb-2">
+                                    <h4 class="text-primary mb-0">₹{{ product.price }}</h4>
+                                    {% if product.stock > 0 and product.stock <= 5 %}
+                                        <span class="badge bg-warning text-dark">Only {{ product.stock }} left</span>
+                                    {% elif product.stock == 0 %}
+                                        <span class="badge bg-danger">Out of Stock</span>
+                                    {% endif %}
+                                </div>
+                                <div class="d-flex gap-2">
+                                    <a href="{% url 'store:product_detail' product.id product.slug %}" class="btn btn-primary btn-sm flex-grow-1">Details</a>
+                                    {% if product.stock > 0 %}
+                                        <form action="{% url 'cart:cart_add' product.id %}" method="post" class="js-ajax-cart-form" data-product-name="{{ product.name }}">
+                                            {% csrf_token %}
+                                            <input type="hidden" name="quantity" value="1">
+                                            <input type="hidden" name="override" value="False">
+                                            <button type="submit" class="btn btn-outline-primary btn-sm" title="Add to Cart">
+                                                <i class="fas fa-cart-plus"></i>
+                                            </button>
+                                        </form>
+                                    {% endif %}
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            {% endfor %}
+        </div>
+    </div>
+</section>
+{% endif %}
+
+<!-- Recent Products -->
+{% if recent_products %}
+<section class="py-5 reveal-on-scroll">
+    <div class="container">
+        <div class="text-center mb-4">
+            <h2 class="fw-bold mb-1">New Arrivals</h2>
+            <p class="text-muted">Freshly stocked gear for the new season</p>
+        </div>
+        <div class="row">
+            {% for product in recent_products %}
+                <div class="col-lg-3 col-md-4 col-sm-6 mb-4 reveal-on-scroll">
+                    <div class="card product-card h-100">
+                        <div class="product-img-wrap">
+                            <span class="badge bg-success product-badge-overlay">New</span>
+                            <div class="product-card-actions-overlay">
+                                <button
+                                    type="button"
+                                    class="product-overlay-btn js-wishlist-btn {% if product.id in wishlist_ids %}active{% endif %}"
+                                    data-wishlist-url="{% url 'store:wishlist_toggle' product.id %}"
+                                    title="Save to Wishlist"
+                                    aria-label="Save {{ product.name }} to wishlist"
+                                >
+                                    <i class="{% if product.id in wishlist_ids %}fas{% else %}far{% endif %} fa-heart"></i>
+                                </button>
+                                <button
+                                    type="button"
+                                    class="product-overlay-btn js-quick-view-btn"
+                                    data-quick-view-url="{% url 'store:product_quick_view' product.id %}"
+                                    title="Quick View"
+                                    aria-label="Quick View {{ product.name }}"
+                                >
+                                    <i class="fas fa-eye"></i>
+                                </button>
+                            </div>
+                            {% if product.image %}
+                                <img src="{{ product.image.url }}" class="card-img-top" alt="{{ product.name }}" loading="lazy" style="height: 200px; object-fit: cover;">
+                            {% else %}
+                                <div class="card-img-top d-flex align-items-center justify-content-center" style="height: 200px;">
+                                    <i class="fas fa-baseball-bat-ball fa-3x text-muted"></i>
+                                </div>
+                            {% endif %}
+                        </div>
+                        <div class="card-body d-flex flex-column">
+                            <small class="text-muted mb-1">{{ product.category.name }}</small>
+                            <h5 class="card-title">{{ product.name }}</h5>
+                            <p class="card-text text-muted small">{{ product.description|truncatewords:16 }}</p>
+                            <div class="mt-auto">
+                                <h4 class="text-primary mb-2">₹{{ product.price }}</h4>
+                                <div class="d-flex gap-2">
+                                    <a href="{% url 'store:product_detail' product.id product.slug %}" class="btn btn-primary btn-sm flex-grow-1">Details</a>
+                                    {% if product.stock > 0 %}
+                                        <form action="{% url 'cart:cart_add' product.id %}" method="post" class="js-ajax-cart-form" data-product-name="{{ product.name }}">
+                                            {% csrf_token %}
+                                            <input type="hidden" name="quantity" value="1">
+                                            <input type="hidden" name="override" value="False">
+                                            <button type="submit" class="btn btn-outline-primary btn-sm" title="Add to Cart">
+                                                <i class="fas fa-cart-plus"></i>
+                                            </button>
+                                        </form>
+                                    {% endif %}
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            {% endfor %}
+        </div>
+    </div>
+</section>
+{% endif %}
+
+<!-- Features Section -->
+<section class="py-5 bg-light reveal-on-scroll">
+    <div class="container">
+        <div class="row text-center">
+            <div class="col-md-4 mb-4">
+                <i class="fas fa-shipping-fast fa-3x text-primary mb-3"></i>
+                <h4>Fast Delivery</h4>
+                <p class="text-muted">Quick and reliable shipping nationwide</p>
+            </div>
+            <div class="col-md-4 mb-4">
+                <i class="fas fa-shield-alt fa-3x text-primary mb-3"></i>
+                <h4>Secure Payment</h4>
+                <p class="text-muted">Safe and secure payment options</p>
+            </div>
+            <div class="col-md-4 mb-4">
+                <i class="fas fa-undo fa-3x text-primary mb-3"></i>
+                <h4>Easy Returns</h4>
+                <p class="text-muted">30-day return policy</p>
+            </div>
+        </div>
+    </div>
+</section>
+{% endblock %}

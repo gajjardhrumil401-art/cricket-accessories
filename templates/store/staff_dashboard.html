@@ -1,0 +1,198 @@
+{% extends 'base.html' %}
+
+{% block title %}Store Analytics Dashboard - PitchCraft{% endblock %}
+
+{% block content %}
+<div class="container py-4">
+    <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-4">
+        <div>
+            <h1 class="fw-bold mb-1"><i class="fas fa-chart-line text-primary me-2"></i>Store Analytics Dashboard</h1>
+            <p class="text-muted small mb-0">Live revenue, inventory alerts, and order performance for PitchCraft</p>
+        </div>
+        <a href="/admin/" class="btn btn-outline-primary btn-sm">
+            <i class="fas fa-cog me-1"></i> Django Admin
+        </a>
+    </div>
+
+    <!-- KPI Cards -->
+    <div class="row g-3 mb-4">
+        <div class="col-md-3 col-sm-6">
+            <div class="card h-100">
+                <div class="card-body">
+                    <div class="text-muted small fw-semibold text-uppercase">Total Revenue</div>
+                    <h2 class="fw-bold text-primary mt-2 mb-0">₹{{ total_revenue|floatformat:2 }}</h2>
+                    <small class="text-muted">Active &amp; completed orders</small>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-3 col-sm-6">
+            <div class="card h-100">
+                <div class="card-body">
+                    <div class="text-muted small fw-semibold text-uppercase">Total Orders</div>
+                    <h2 class="fw-bold mt-2 mb-0">{{ total_orders }}</h2>
+                    <small class="text-warning fw-medium">{{ pending_orders }} pending · {{ delivered_orders }} delivered</small>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-3 col-sm-6">
+            <div class="card h-100">
+                <div class="card-body">
+                    <div class="text-muted small fw-semibold text-uppercase">Customers</div>
+                    <h2 class="fw-bold mt-2 mb-0">{{ total_customers }}</h2>
+                    <small class="text-muted">Registered shoppers</small>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-3 col-sm-6">
+            <div class="card h-100">
+                <div class="card-body">
+                    <div class="text-muted small fw-semibold text-uppercase">Inventory &amp; Returns</div>
+                    <h2 class="fw-bold mt-2 mb-0">{{ total_products }}</h2>
+                    <small class="{% if low_stock_products %}text-danger fw-semibold{% else %}text-success{% endif %}">
+                        {{ low_stock_products|length }} low-stock · {{ pending_returns_count }} return{{ pending_returns_count|pluralize }}
+                    </small>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="row g-4 mb-4">
+        <!-- Order Status Breakdown -->
+        <div class="col-lg-5">
+            <div class="card h-100">
+                <div class="card-header py-3">
+                    <h5 class="mb-0 fw-bold">Order Status Breakdown</h5>
+                </div>
+                <div class="card-body">
+                    {% for s in status_breakdown %}
+                        <div class="mb-3">
+                            <div class="d-flex justify-content-between small fw-medium mb-1">
+                                <span>{{ s.label }}</span>
+                                <span>{{ s.count }} ({{ s.percent }}%)</span>
+                            </div>
+                            <div class="progress" style="height: 8px;">
+                                <div class="progress-bar bg-success" role="progressbar" style="width: {{ s.percent }}%;"></div>
+                            </div>
+                        </div>
+                    {% endfor %}
+                </div>
+            </div>
+        </div>
+
+        <!-- Top Selling Products -->
+        <div class="col-lg-7">
+            <div class="card h-100">
+                <div class="card-header py-3">
+                    <h5 class="mb-0 fw-bold">Top Selling Gear</h5>
+                </div>
+                <div class="card-body">
+                    {% if top_products %}
+                        <div class="table-responsive">
+                            <table class="table table-hover align-middle mb-0">
+                                <thead>
+                                    <tr>
+                                        <th>Product</th>
+                                        <th class="text-center">Units Sold</th>
+                                        <th class="text-end">Revenue</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    {% for item in top_products %}
+                                        <tr>
+                                            <td>
+                                                <a href="{% url 'store:product_detail' item.product__id item.product__slug %}" class="fw-semibold text-decoration-none">
+                                                    {{ item.product__name }}
+                                                </a>
+                                            </td>
+                                            <td class="text-center"><span class="badge bg-success">{{ item.units_sold }}</span></td>
+                                            <td class="text-end fw-bold">₹{{ item.revenue|floatformat:2 }}</td>
+                                        </tr>
+                                    {% endfor %}
+                                </tbody>
+                            </table>
+                        </div>
+                    {% else %}
+                        <p class="text-muted mb-0">No sales data yet.</p>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="row g-4">
+        <!-- Low Stock Alerts -->
+        <div class="col-lg-5">
+            <div class="card h-100">
+                <div class="card-header py-3">
+                    <h5 class="mb-0 fw-bold text-danger"><i class="fas fa-exclamation-triangle me-2"></i>Low-Stock Alerts (&le; 5)</h5>
+                </div>
+                <div class="card-body">
+                    {% if low_stock_products %}
+                        <ul class="list-group list-group-flush">
+                            {% for prod in low_stock_products %}
+                                <li class="list-group-item d-flex justify-content-between align-items-center px-0">
+                                    <div>
+                                        <div class="fw-semibold">{{ prod.name }}</div>
+                                        <small class="text-muted">{{ prod.category.name }}</small>
+                                    </div>
+                                    <span class="badge {% if prod.stock == 0 %}bg-danger{% else %}bg-warning text-dark{% endif %}">
+                                        {{ prod.stock }} left
+                                    </span>
+                                </li>
+                            {% endfor %}
+                        </ul>
+                    {% else %}
+                        <p class="text-success mb-0"><i class="fas fa-check-circle me-1"></i> All products are well stocked!</p>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+
+        <!-- Recent Orders -->
+        <div class="col-lg-7">
+            <div class="card h-100">
+                <div class="card-header py-3">
+                    <h5 class="mb-0 fw-bold">Recent Orders</h5>
+                </div>
+                <div class="card-body">
+                    {% if recent_orders %}
+                        <div class="table-responsive">
+                            <table class="table table-hover align-middle mb-0">
+                                <thead>
+                                    <tr>
+                                        <th>Order</th>
+                                        <th>Customer</th>
+                                        <th>Total</th>
+                                        <th>Status</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    {% for order in recent_orders %}
+                                        <tr>
+                                            <td><strong>#{{ order.id }}</strong></td>
+                                            <td>{{ order.full_name }}</td>
+                                            <td class="fw-semibold">₹{{ order.total_amount }}</td>
+                                            <td>
+                                                <span class="badge
+                                                    {% if order.status == 'delivered' %}bg-success
+                                                    {% elif order.status == 'shipped' %}bg-info text-dark
+                                                    {% elif order.status == 'processing' %}bg-warning text-dark
+                                                    {% elif order.status == 'cancelled' %}bg-danger
+                                                    {% else %}bg-secondary{% endif %}">
+                                                    {{ order.get_status_display }}
+                                                </span>
+                                            </td>
+                                        </tr>
+                                    {% endfor %}
+                                </tbody>
+                            </table>
+                        </div>
+                    {% else %}
+                        <p class="text-muted mb-0">No orders placed yet.</p>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

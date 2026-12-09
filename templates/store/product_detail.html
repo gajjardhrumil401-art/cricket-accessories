@@ -1,0 +1,354 @@
+{% extends 'base.html' %}
+
+{% block title %}{{ product.name }} - PitchCraft{% endblock %}
+
+{% block content %}
+<div class="container py-4">
+    <nav aria-label="breadcrumb">
+        <ol class="breadcrumb">
+            <li class="breadcrumb-item"><a href="{% url 'store:home' %}">Home</a></li>
+            <li class="breadcrumb-item"><a href="{% url 'store:product_list' %}">Products</a></li>
+            <li class="breadcrumb-item"><a href="{% url 'store:product_list_by_category' product.category.slug %}">{{ product.category.name }}</a></li>
+            <li class="breadcrumb-item active">{{ product.name }}</li>
+        </ol>
+    </nav>
+
+    <div class="row">
+        <!-- Product Image + Multi-Image Gallery -->
+        <div class="col-lg-6 mb-4">
+            <div class="product-zoom-wrap position-relative" id="productGalleryStage">
+                {% if product.image %}
+                    <img src="{{ product.image.url }}" id="mainProductImg" class="img-fluid w-100" alt="{{ product.name }}">
+                    {% if product.gallery_images.all %}
+                        <button type="button" class="gallery-nav-btn gallery-prev" id="galleryPrevBtn" aria-label="Previous image">
+                            <i class="fas fa-chevron-left"></i>
+                        </button>
+                        <button type="button" class="gallery-nav-btn gallery-next" id="galleryNextBtn" aria-label="Next image">
+                            <i class="fas fa-chevron-right"></i>
+                        </button>
+                        <span class="gallery-counter-pill" id="galleryCounterPill">1 / {{ product.gallery_images.all|length|add:1 }}</span>
+                    {% endif %}
+                {% else %}
+                    <div class="d-flex align-items-center justify-content-center" style="height: 400px;">
+                        <i class="fas fa-baseball-bat-ball fa-5x text-muted"></i>
+                    </div>
+                {% endif %}
+            </div>
+            {% if product.image and product.gallery_images.all %}
+                <div class="d-flex flex-wrap gap-2 mt-3" id="productGalleryThumbs">
+                    <button type="button" class="gallery-thumb-btn active" data-img-src="{{ product.image.url }}" data-caption="{{ product.name }} — Main View" aria-label="Main view">
+                        <img src="{{ product.image.url }}" alt="{{ product.name }}">
+                    </button>
+                    {% for gimg in product.gallery_images.all %}
+                        <button type="button" class="gallery-thumb-btn" data-img-src="{{ gimg.image.url }}" data-caption="{{ gimg.alt_text|default:product.name }}" aria-label="{{ gimg.alt_text|default:product.name }}">
+                            <img src="{{ gimg.image.url }}" alt="{{ gimg.alt_text|default:product.name }}">
+                        </button>
+                    {% endfor %}
+                </div>
+            {% endif %}
+        </div>
+
+        <!-- Product Details -->
+        <div class="col-lg-6 mb-4">
+            <h1 class="fw-bold">{{ product.name }}</h1>
+            <div class="rating mb-3">
+                {% for i in "12345" %}
+                    {% if forloop.counter <= product.get_average_rating %}
+                        <i class="fas fa-star"></i>
+                    {% else %}
+                        <i class="far fa-star"></i>
+                    {% endif %}
+                {% endfor %}
+                <span class="text-muted">({{ product.get_review_count }} reviews)</span>
+            </div>
+
+            <h3 class="text-primary fw-bold mb-3">₹{{ product.price }}</h3>
+
+            <p class="lead">{{ product.description }}</p>
+
+            <div class="mb-3">
+                <span class="badge bg-info text-dark">{{ product.category.name }}</span>
+                {% if product.stock > 0 %}
+                    <span class="badge bg-success">In Stock ({{ product.stock }} available)</span>
+                {% else %}
+                    <span class="badge bg-danger">Out of Stock</span>
+                {% endif %}
+            </div>
+
+            <!-- Add to Cart & Size Selector Form -->
+            <div class="mb-4">
+                {% if product.stock > 0 %}
+                    <form action="{% url 'cart:cart_add' product.id %}" method="post" class="js-ajax-cart-form" data-product-name="{{ product.name }}">
+                        {% csrf_token %}
+                        {% with sizes=product.get_sizes_list %}
+                            {% if sizes %}
+                                <div class="mb-3">
+                                    <label class="form-label fw-semibold small d-block">Select Size / Variant:</label>
+                                    <input type="hidden" name="size" id="selectedSizeInput" value="{{ sizes.0 }}">
+                                    <div class="d-flex flex-wrap gap-2" id="sizeChipsWrap">
+                                        {% for sz in sizes %}
+                                            <button type="button" class="size-chip-btn {% if forloop.first %}active{% endif %}" data-size="{{ sz }}">
+                                                {{ sz }}
+                                            </button>
+                                        {% endfor %}
+                                    </div>
+                                </div>
+                            {% endif %}
+                        {% endwith %}
+
+                        <div class="d-flex flex-wrap align-items-center gap-3">
+                            <div class="qty-stepper input-group" style="width: 132px;">
+                                <button type="button" class="btn btn-outline-secondary js-qty-step" data-delta="-1" aria-label="Decrease quantity">−</button>
+                                <input type="number" name="quantity" id="detailQtyInput" class="form-control text-center" value="1" min="1" max="{{ product.stock }}">
+                                <button type="button" class="btn btn-outline-secondary js-qty-step" data-delta="1" aria-label="Increase quantity">+</button>
+                            </div>
+                            <input type="hidden" name="override" value="False">
+                            <button type="submit" class="btn btn-primary px-4">
+                                <i class="fas fa-shopping-cart me-1"></i> Add to Cart
+                            </button>
+                            <button
+                                type="button"
+                                class="btn btn-outline-danger js-wishlist-btn {% if product.id in wishlist_ids %}active{% endif %}"
+                                data-wishlist-url="{% url 'store:wishlist_toggle' product.id %}"
+                                title="Save to Wishlist"
+                            >
+                                <i class="{% if product.id in wishlist_ids %}fas{% else %}far{% endif %} fa-heart"></i>
+                            </button>
+                        </div>
+                    </form>
+                {% else %}
+                    <div class="d-flex gap-2">
+                        <button class="btn btn-secondary" disabled>
+                            <i class="fas fa-times me-1"></i> Out of Stock
+                        </button>
+                        <button
+                            type="button"
+                            class="btn btn-outline-danger js-wishlist-btn {% if product.id in wishlist_ids %}active{% endif %}"
+                            data-wishlist-url="{% url 'store:wishlist_toggle' product.id %}"
+                        >
+                            <i class="{% if product.id in wishlist_ids %}fas{% else %}far{% endif %} fa-heart me-1"></i> Save for Later
+                        </button>
+                    </div>
+                {% endif %}
+            </div>
+
+            <!-- Product Features -->
+            <div class="mt-4">
+                <h5>Product Features:</h5>
+                <ul class="list-unstyled">
+                    <li><i class="fas fa-check text-success me-1"></i> High-quality materials</li>
+                    <li><i class="fas fa-check text-success me-1"></i> Professional grade equipment</li>
+                    <li><i class="fas fa-check text-success me-1"></i> Durable and long-lasting</li>
+                    <li><i class="fas fa-check text-success me-1"></i> Suitable for all skill levels</li>
+                </ul>
+            </div>
+        </div>
+    </div>
+
+    <!-- Product Tabs -->
+    <div class="row mt-5">
+        <div class="col-12">
+            <ul class="nav nav-tabs" id="productTabs" role="tablist">
+                <li class="nav-item" role="presentation">
+                    <button class="nav-link active" id="description-tab" data-bs-toggle="tab" data-bs-target="#description" type="button">Description</button>
+                </li>
+                <li class="nav-item" role="presentation">
+                    <button class="nav-link" id="reviews-tab" data-bs-toggle="tab" data-bs-target="#reviews" type="button">
+                        Reviews ({{ reviews|length }})
+                    </button>
+                </li>
+            </ul>
+            <div class="tab-content" id="productTabsContent">
+                <div class="tab-pane fade show active" id="description" role="tabpanel">
+                    <div class="p-4">
+                        <h4>Product Description</h4>
+                        <p>{{ product.description|linebreaks }}</p>
+                    </div>
+                </div>
+                <div class="tab-pane fade" id="reviews" role="tabpanel">
+                    <div class="p-4">
+                        <!-- Rating Breakdown -->
+                        <div class="row g-4 mb-4 align-items-center">
+                            <div class="col-md-4 text-center">
+                                <div class="display-4 fw-bold text-primary">{{ product.get_average_rating|floatformat:1 }}</div>
+                                <div class="rating mb-1">
+                                    {% for i in "12345" %}
+                                        {% if forloop.counter <= product.get_average_rating %}
+                                            <i class="fas fa-star"></i>
+                                        {% else %}
+                                            <i class="far fa-star"></i>
+                                        {% endif %}
+                                    {% endfor %}
+                                </div>
+                                <small class="text-muted">Based on {{ reviews|length }} review{{ reviews|length|pluralize }}</small>
+                            </div>
+                            <div class="col-md-8">
+                                {% for row in rating_breakdown %}
+                                    <div class="d-flex align-items-center gap-2 mb-1 small">
+                                        <span style="width: 36px;">{{ row.star }}★</span>
+                                        <div class="progress flex-grow-1" style="height: 8px;">
+                                            <div class="progress-bar bg-warning" role="progressbar" style="width: {{ row.percent }}%;"></div>
+                                        </div>
+                                        <span class="text-muted text-end" style="width: 34px;">{{ row.count }}</span>
+                                    </div>
+                                {% endfor %}
+                            </div>
+                        </div>
+
+                        <!-- Review Form -->
+                        {% if user.is_authenticated %}
+                            <div class="card mb-4">
+                                <div class="card-header">
+                                    <h5 class="mb-0">Write a Review</h5>
+                                </div>
+                                <div class="card-body">
+                                    <form method="post">
+                                        {% csrf_token %}
+                                        <div class="mb-3">
+                                            <label for="id_rating" class="form-label d-block">Rating</label>
+                                            <div class="star-picker" id="reviewStarPicker" role="radiogroup" aria-label="Select rating">
+                                                <button type="button" class="star-picker-btn" data-value="1" aria-label="1 star"><i class="fas fa-star"></i></button>
+                                                <button type="button" class="star-picker-btn" data-value="2" aria-label="2 stars"><i class="fas fa-star"></i></button>
+                                                <button type="button" class="star-picker-btn" data-value="3" aria-label="3 stars"><i class="fas fa-star"></i></button>
+                                                <button type="button" class="star-picker-btn" data-value="4" aria-label="4 stars"><i class="fas fa-star"></i></button>
+                                                <button type="button" class="star-picker-btn" data-value="5" aria-label="5 stars"><i class="fas fa-star"></i></button>
+                                            </div>
+                                            <div class="d-none">{{ review_form.rating }}</div>
+                                        </div>
+                                        <div class="mb-3">
+                                            <label for="id_comment" class="form-label">Your Review</label>
+                                            {{ review_form.comment }}
+                                        </div>
+                                        <button type="submit" class="btn btn-primary">Submit Review</button>
+                                    </form>
+                                </div>
+                            </div>
+                        {% else %}
+                            <div class="alert alert-info">
+                                <a href="{% url 'accounts:login' %}">Login</a> to write a review.
+                            </div>
+                        {% endif %}
+
+                        <!-- Reviews List -->
+                        {% if reviews %}
+                            {% for review in reviews %}
+                                <div class="card mb-3">
+                                    <div class="card-body">
+                                        <div class="d-flex justify-content-between align-items-start">
+                                            <div>
+                                                <div class="d-flex align-items-center gap-2 mb-1">
+                                                    <h6 class="mb-0">{{ review.user.username }}</h6>
+                                                    {% if review.user_id in verified_buyer_ids %}
+                                                        <span class="badge bg-success bg-opacity-10 text-success border border-success border-opacity-25">
+                                                            <i class="fas fa-check-circle me-1"></i>Verified Purchase
+                                                        </span>
+                                                    {% endif %}
+                                                </div>
+                                                <div class="rating mb-2">
+                                                    {% for i in "12345" %}
+                                                        {% if forloop.counter <= review.rating %}
+                                                            <i class="fas fa-star"></i>
+                                                        {% else %}
+                                                            <i class="far fa-star"></i>
+                                                        {% endif %}
+                                                    {% endfor %}
+                                                </div>
+                                                <p class="mb-0">{{ review.comment }}</p>
+                                            </div>
+                                            <small class="text-muted">{{ review.created|date:"M d, Y" }}</small>
+                                        </div>
+                                    </div>
+                                </div>
+                            {% endfor %}
+                        {% else %}
+                            <p class="text-muted">No reviews yet. Be the first to review this product!</p>
+                        {% endif %}
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Related Products -->
+    {% if related_products %}
+        <div class="row mt-5">
+            <div class="col-12">
+                <h3 class="fw-bold mb-4">Related Products</h3>
+                <div class="row">
+                    {% for related_product in related_products %}
+                        <div class="col-lg-3 col-md-6 mb-4 reveal-on-scroll">
+                            <div class="card product-card h-100">
+                                <div class="product-img-wrap">
+                                    {% if related_product.image %}
+                                        <img src="{{ related_product.image.url }}" class="card-img-top" alt="{{ related_product.name }}" loading="lazy" style="height: 200px; object-fit: cover;">
+                                    {% else %}
+                                        <div class="card-img-top d-flex align-items-center justify-content-center" style="height: 200px;">
+                                            <i class="fas fa-baseball-bat-ball fa-3x text-muted"></i>
+                                        </div>
+                                    {% endif %}
+                                </div>
+                                <div class="card-body d-flex flex-column">
+                                    <h5 class="card-title">{{ related_product.name }}</h5>
+                                    <div class="mt-auto">
+                                        <h4 class="text-primary">₹{{ related_product.price }}</h4>
+                                        <a href="{% url 'store:product_detail' related_product.id related_product.slug %}" class="btn btn-primary btn-sm">View Details</a>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    {% endfor %}
+                </div>
+            </div>
+        </div>
+    {% endif %}
+
+    <!-- Recently Viewed Products -->
+    {% if recently_viewed_products %}
+        <div class="row mt-4">
+            <div class="col-12">
+                <h3 class="fw-bold mb-4">Recently Viewed Gear</h3>
+                <div class="row">
+                    {% for item in recently_viewed_products %}
+                        <div class="col-lg-3 col-md-6 mb-4 reveal-on-scroll">
+                            <div class="card product-card h-100">
+                                <div class="product-img-wrap">
+                                    {% if item.image %}
+                                        <img src="{{ item.image.url }}" class="card-img-top" alt="{{ item.name }}" loading="lazy" style="height: 180px; object-fit: cover;">
+                                    {% else %}
+                                        <div class="card-img-top d-flex align-items-center justify-content-center" style="height: 180px;">
+                                            <i class="fas fa-baseball-bat-ball fa-3x text-muted"></i>
+                                        </div>
+                                    {% endif %}
+                                </div>
+                                <div class="card-body d-flex flex-column">
+                                    <small class="text-muted">{{ item.category.name }}</small>
+                                    <h6 class="card-title mb-2">{{ item.name }}</h6>
+                                    <div class="mt-auto d-flex justify-content-between align-items-center">
+                                        <span class="text-primary fw-bold">₹{{ item.price }}</span>
+                                        <a href="{% url 'store:product_detail' item.id item.slug %}" class="btn btn-outline-primary btn-sm">View</a>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    {% endfor %}
+                </div>
+            </div>
+        </div>
+    {% endif %}
+</div>
+
+<!-- Product Image Lightbox Modal -->
+<div class="modal fade" id="productLightboxModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-lg modal-dialog-centered">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h6 class="modal-title fw-bold" id="lightboxCaption">{{ product.name }}</h6>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body text-center p-4" style="background: var(--studio-bg);">
+                <img src="" id="lightboxImg" class="img-fluid rounded" alt="{{ product.name }}" style="max-height: 72vh; object-fit: contain;">
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

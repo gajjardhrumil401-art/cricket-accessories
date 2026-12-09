@@ -1,0 +1,191 @@
+{% extends 'base.html' %}
+
+{% block title %}Shopping Cart - PitchCraft{% endblock %}
+
+{% block content %}
+<div class="container py-4" id="cart-page-root">
+    <!-- Checkout Steps -->
+    <div class="checkout-steps">
+        <div class="checkout-step active">
+            <span class="checkout-step-num">1</span>
+            <span>Shopping Cart</span>
+        </div>
+        <span class="checkout-step-line"></span>
+        <div class="checkout-step">
+            <span class="checkout-step-num">2</span>
+            <span>Shipping &amp; Payment</span>
+        </div>
+        <span class="checkout-step-line"></span>
+        <div class="checkout-step">
+            <span class="checkout-step-num">3</span>
+            <span>Confirmation</span>
+        </div>
+    </div>
+
+    <h1 class="fw-bold mb-4">Shopping Cart</h1>
+
+    {% if cart %}
+        <div class="row g-4" id="cart-content-row">
+            <!-- Cart Items -->
+            <div class="col-lg-8">
+                <div class="card">
+                    <div class="card-header py-3">
+                        <h5 class="mb-0 fw-bold">Cart Items (<span id="cart-items-count">{{ cart|length }}</span>)</h5>
+                    </div>
+                    <div class="card-body" id="cart-items-list">
+                        {% for item in cart %}
+                            <div class="row align-items-center mb-4 pb-3 border-bottom cart-item-row" data-product-id="{{ item.product.id }}">
+                                <div class="col-md-2">
+                                    {% if item.product.image %}
+                                        <img src="{{ item.product.image.url }}" class="img-fluid studio-thumb" alt="{{ item.product.name }}" loading="lazy" style="max-height: 80px;">
+                                    {% else %}
+                                        <div class="bg-light rounded d-flex align-items-center justify-content-center" style="height: 80px;">
+                                            <i class="fas fa-baseball-bat-ball fa-2x text-muted"></i>
+                                        </div>
+                                    {% endif %}
+                                </div>
+                                <div class="col-md-3">
+                                    <h6 class="mb-1">{{ item.product.name }}</h6>
+                                    <div class="d-flex flex-wrap gap-1 align-items-center">
+                                        <small class="text-muted">{{ item.product.category.name }}</small>
+                                        {% if item.size %}
+                                            <span class="badge bg-secondary bg-opacity-25 text-dark">Size: {{ item.size }}</span>
+                                        {% endif %}
+                                    </div>
+                                </div>
+                                <div class="col-md-2">
+                                    <span class="fw-bold">₹{{ item.price }}</span>
+                                </div>
+                                <div class="col-md-3">
+                                    <form action="{% url 'cart:cart_add' item.product.id %}" method="post" class="d-flex align-items-center js-cart-update-form" data-product-id="{{ item.product.id }}">
+                                        {% csrf_token %}
+                                        {{ item.update_quantity_form.quantity }}
+                                        {{ item.update_quantity_form.override }}
+                                        {{ item.update_quantity_form.size }}
+                                        <button type="submit" class="btn btn-sm btn-outline-secondary ms-2" title="Update quantity">
+                                            <i class="fas fa-sync"></i>
+                                        </button>
+                                    </form>
+                                </div>
+                                <div class="col-md-2 text-end">
+                                    <div class="fw-bold js-item-total">₹{{ item.total_price }}</div>
+                                    <form action="{% url 'cart:cart_remove' item.product.id %}" method="post" class="js-cart-remove-form" data-product-id="{{ item.product.id }}" data-product-name="{{ item.product.name }}">
+                                        {% csrf_token %}
+                                        <input type="hidden" name="size" value="{{ item.size }}">
+                                        <button type="submit" class="btn btn-sm btn-danger mt-1">
+                                            <i class="fas fa-trash"></i> Remove
+                                        </button>
+                                    </form>
+                                </div>
+                            </div>
+                        {% endfor %}
+                    </div>
+                </div>
+            </div>
+
+            <!-- Cart Summary -->
+            <div class="col-lg-4">
+                <!-- Promo Progress Bar -->
+                {% with prog=cart.get_promo_progress %}
+                    <div class="card mb-3">
+                        <div class="card-body py-3">
+                            <div class="small fw-semibold mb-2" id="cartPromoProgressText">
+                                <i class="fas fa-gift text-primary me-1"></i>{{ prog.message }}
+                            </div>
+                            <div class="progress" style="height: 8px;">
+                                <div class="progress-bar bg-success" id="cartPromoProgressBar" role="progressbar" style="width: {{ prog.percent }}%;"></div>
+                            </div>
+                        </div>
+                    </div>
+                {% endwith %}
+
+                <div class="card">
+                    <div class="card-header py-3">
+                        <h5 class="mb-0 fw-bold">Order Summary</h5>
+                    </div>
+                    <div class="card-body">
+                        <div class="d-flex justify-content-between mb-2">
+                            <span>Subtotal:</span>
+                            <span id="cart-subtotal">₹{{ cart.get_total_price|floatformat:2 }}</span>
+                        </div>
+                        <div class="d-flex justify-content-between mb-2 text-success {% if cart.get_discount == 0 %}d-none{% endif %}" id="cart-discount-row">
+                            <span>Discount (<span id="cart-promo-badge">{{ cart.get_promo_code|default:'' }}</span>):</span>
+                            <span id="cart-discount">-₹{{ cart.get_discount|floatformat:2 }}</span>
+                        </div>
+                        <div class="d-flex justify-content-between mb-2">
+                            <span>Shipping (Free ₹999+):</span>
+                            <span id="cart-shipping" class="{% if cart.get_shipping_cost == 0 %}text-success fw-medium{% endif %}">
+                                {% if cart.get_shipping_cost == 0 %}Free{% else %}₹{{ cart.get_shipping_cost|floatformat:2 }}{% endif %}
+                            </span>
+                        </div>
+                        <div class="d-flex justify-content-between mb-2">
+                            <span>GST (12%):</span>
+                            <span id="cart-tax">₹{{ cart.get_tax_amount|floatformat:2 }}</span>
+                        </div>
+                        <hr>
+                        <div class="d-flex justify-content-between mb-3">
+                            <h5>Total:</h5>
+                            <h5 class="text-primary fw-bold" id="cart-total">₹{{ cart.get_grand_total|floatformat:2 }}</h5>
+                        </div>
+
+                        <div class="d-grid gap-2">
+                            <a href="{% url 'store:product_list' %}" class="btn btn-outline-primary">
+                                <i class="fas fa-arrow-left"></i> Continue Shopping
+                            </a>
+                            {% if user.is_authenticated %}
+                                <a href="{% url 'orders:order_create' %}" class="btn btn-primary">
+                                    <i class="fas fa-credit-card"></i> Proceed to Checkout
+                                </a>
+                            {% else %}
+                                <a href="{% url 'accounts:login' %}" class="btn btn-primary">
+                                    <i class="fas fa-sign-in-alt"></i> Login to Checkout
+                                </a>
+                            {% endif %}
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Promo Code + 1-Click Coupon Chips -->
+                <div class="card mt-3">
+                    <div class="card-header d-flex justify-content-between align-items-center">
+                        <h6 class="mb-0 fw-bold"><i class="fas fa-tag text-primary me-1"></i> Promo Code</h6>
+                        {% if cart.get_promo_code %}
+                            <form action="{% url 'cart:cart_remove_promo' %}" method="post" class="js-promo-remove-form m-0">
+                                {% csrf_token %}
+                                <button type="submit" class="btn btn-link btn-sm text-danger p-0 text-decoration-none">Remove</button>
+                            </form>
+                        {% endif %}
+                    </div>
+                    <div class="card-body">
+                        <form action="{% url 'cart:cart_apply_promo' %}" method="post" class="d-flex js-promo-form">
+                            {% csrf_token %}
+                            <input type="text" name="promo_code" id="promoCodeInput" class="form-control me-2" placeholder="Enter code" value="{{ cart.get_promo_code|default:'' }}">
+                            <button type="submit" class="btn btn-outline-primary">Apply</button>
+                        </form>
+                        <div class="d-flex flex-wrap gap-2 mt-3">
+                            <button type="button" class="coupon-chip-btn js-coupon-chip" data-code="CRICKET10">
+                                <span>CRICKET10</span> · 10% Off
+                            </button>
+                            <button type="button" class="coupon-chip-btn js-coupon-chip" data-code="WELCOME15">
+                                <span>WELCOME15</span> · ₹300 Off (₹2k+)
+                            </button>
+                            <button type="button" class="coupon-chip-btn js-coupon-chip" data-code="PRO20">
+                                <span>PRO20</span> · 20% Off (₹5k+)
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    {% else %}
+        <div class="text-center py-5">
+            <i class="fas fa-shopping-cart fa-4x text-muted mb-3"></i>
+            <h3>Your cart is empty</h3>
+            <p class="text-muted mb-4">Looks like you haven't added any products to your cart yet.</p>
+            <a href="{% url 'store:product_list' %}" class="btn btn-primary">
+                <i class="fas fa-shopping-bag"></i> Start Shopping
+            </a>
+        </div>
+    {% endif %}
+</div>
+{% endblock %}

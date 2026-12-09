@@ -1,0 +1,88 @@
+{% extends 'base.html' %}
+
+{% block title %}Saved Gear (Wishlist) - PitchCraft{% endblock %}
+
+{% block content %}
+<div class="container py-4">
+    <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-4">
+        <div>
+            <h1 class="fw-bold mb-1"><i class="fas fa-heart text-danger me-2"></i>Saved Gear</h1>
+            <p class="text-muted mb-0 small">Your favorite cricket accessories saved for later</p>
+        </div>
+        <a href="{% url 'store:product_list' %}" class="btn btn-outline-primary btn-sm">
+            <i class="fas fa-shopping-bag me-1"></i> Browse More Gear
+        </a>
+    </div>
+
+    {% if products %}
+        <div class="row">
+            {% for product in products %}
+                <div class="col-lg-3 col-md-4 col-sm-6 mb-4 reveal-on-scroll">
+                    <div class="card product-card h-100">
+                        <div class="product-img-wrap">
+                            <div class="product-card-actions-overlay">
+                                <form action="{% url 'store:wishlist_toggle' product.id %}" method="post" class="m-0">
+                                    {% csrf_token %}
+                                    <button type="submit" class="product-overlay-btn active" title="Remove from Wishlist" aria-label="Remove {{ product.name }}">
+                                        <i class="fas fa-times"></i>
+                                    </button>
+                                </form>
+                            </div>
+                            {% if product.image %}
+                                <img src="{{ product.image.url }}" class="card-img-top" alt="{{ product.name }}" loading="lazy" style="height: 200px; object-fit: cover;">
+                            {% else %}
+                                <div class="card-img-top d-flex align-items-center justify-content-center" style="height: 200px;">
+                                    <i class="fas fa-baseball-bat-ball fa-3x text-muted"></i>
+                                </div>
+                            {% endif %}
+                        </div>
+                        <div class="card-body d-flex flex-column">
+                            <small class="text-muted mb-1">{{ product.category.name }}</small>
+                            <h5 class="card-title">{{ product.name }}</h5>
+                            <div class="rating mb-2">
+                                {% for i in "12345" %}
+                                    {% if forloop.counter <= product.get_average_rating %}
+                                        <i class="fas fa-star"></i>
+                                    {% else %}
+                                        <i class="far fa-star"></i>
+                                    {% endif %}
+                                {% endfor %}
+                                <small class="text-muted">({{ product.get_review_count }})</small>
+                            </div>
+                            <div class="mt-auto">
+                                <h4 class="text-primary fw-bold mb-2">₹{{ product.price }}</h4>
+                                <div class="d-flex gap-2">
+                                    {% if product.stock > 0 %}
+                                        <form action="{% url 'cart:cart_add' product.id %}" method="post" class="flex-grow-1 js-ajax-cart-form" data-product-name="{{ product.name }}">
+                                            {% csrf_token %}
+                                            <input type="hidden" name="quantity" value="1">
+                                            <input type="hidden" name="override" value="False">
+                                            <button type="submit" class="btn btn-primary btn-sm w-100">
+                                                <i class="fas fa-cart-plus me-1"></i> Move to Cart
+                                            </button>
+                                        </form>
+                                    {% else %}
+                                        <button class="btn btn-secondary btn-sm flex-grow-1" disabled>Out of Stock</button>
+                                    {% endif %}
+                                    <a href="{% url 'store:product_detail' product.id product.slug %}" class="btn btn-outline-primary btn-sm">View</a>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            {% endfor %}
+        </div>
+    {% else %}
+        <div class="card p-5 text-center">
+            <i class="far fa-heart fa-4x text-muted mb-3"></i>
+            <h4>Your wishlist is empty</h4>
+            <p class="text-muted mb-4">Tap the heart icon on any cricket bat, ball, or kit to save it here.</p>
+            <div>
+                <a href="{% url 'store:product_list' %}" class="btn btn-primary">
+                    <i class="fas fa-shopping-bag me-1"></i> Explore Products
+                </a>
+            </div>
+        </div>
+    {% endif %}
+</div>
+{% endblock %}

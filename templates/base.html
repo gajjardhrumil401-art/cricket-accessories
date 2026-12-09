@@ -1,0 +1,337 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{% block title %}PitchCraft — Pro Cricket Gear{% endblock %}</title>
+    <link rel="icon" href="{% static 'favicon.ico' %}?v=5">
+    <script>
+        document.documentElement.classList.add('js-animate');
+        (function () {
+            try {
+                var savedTheme = localStorage.getItem('cricket_theme');
+                if (savedTheme === 'dark' || savedTheme === 'light') {
+                    document.documentElement.setAttribute('data-theme', savedTheme);
+                }
+            } catch (e) {}
+        })();
+    </script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Outfit:wght@600;700;800&display=swap" rel="stylesheet">
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet">
+    <link href="{% static 'css/smooth.css' %}?v=11" rel="stylesheet">
+    <style>
+        .navbar-brand {
+            font-weight: 800;
+        }
+        .cart-badge {
+            background: #dc3545;
+            color: white;
+            border-radius: 999px;
+            padding: 2px 7px;
+            font-size: 11px;
+            font-weight: 700;
+            line-height: 1.2;
+        }
+        .footer {
+            color: white;
+            padding: 48px 0 24px;
+        }
+        .rating {
+            color: #f59e0b;
+        }
+    </style>
+    {% block extra_css %}{% endblock %}
+</head>
+<body data-csrf-token="{{ csrf_token }}">
+    <!-- Top Announcement Strip -->
+    <div class="top-promo-bar d-none d-md-block">
+        <div class="container d-flex justify-content-between align-items-center">
+            <div class="d-flex align-items-center gap-2">
+                <span class="promo-pill-tag">PITCHCRAFT PRO</span>
+                <span>Free delivery nationwide · Use code <strong class="text-white">CRICKET10</strong> for 10% off</span>
+            </div>
+            <div class="d-flex align-items-center gap-3">
+                <a href="{% url 'store:about' %}">Our Story</a>
+                <span aria-hidden="true">·</span>
+                <a href="{% url 'store:contact' %}">Support</a>
+                {% if user.is_authenticated %}
+                    <span aria-hidden="true">·</span>
+                    <a href="{% url 'store:order_history' %}">Track Orders</a>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+
+    <!-- Navigation -->
+    <nav class="navbar navbar-expand-lg navbar-smooth">
+        <div class="container">
+            <a class="navbar-brand d-flex align-items-center gap-2 me-lg-4" href="{% url 'store:home' %}">
+                <img src="{% static 'images/logo.svg' %}?v=1" alt="PitchCraft" class="navbar-brand-logo">
+                <span>Pitch<em>Craft</em></span>
+            </a>
+            <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarNav" aria-controls="navbarNav" aria-expanded="false" aria-label="Toggle navigation">
+                <span class="navbar-toggler-icon"></span>
+            </button>
+            <div class="collapse navbar-collapse" id="navbarNav">
+                <ul class="navbar-nav me-auto gap-lg-1">
+                    <li class="nav-item">
+                        <a class="nav-link {% if request.resolver_match.url_name == 'home' %}active{% endif %}" href="{% url 'store:home' %}">Home</a>
+                    </li>
+                    <li class="nav-item">
+                        <a class="nav-link {% if request.resolver_match.url_name == 'product_list' and not category %}active{% endif %}" href="{% url 'store:product_list' %}">Shop All</a>
+                    </li>
+                    <li class="nav-item dropdown">
+                        <a class="nav-link dropdown-toggle {% if category %}active{% endif %}" href="#" role="button" data-bs-toggle="dropdown" aria-expanded="false">
+                            Categories
+                        </a>
+                        <ul class="dropdown-menu">
+                            {% for cat in nav_categories %}
+                                <li><a class="dropdown-item" href="{% url 'store:product_list_by_category' cat.slug %}">{{ cat.name }}</a></li>
+                            {% endfor %}
+                            <li><hr class="dropdown-divider"></li>
+                            <li><a class="dropdown-item fw-semibold text-primary" href="{% url 'store:product_list' %}">View All Gear →</a></li>
+                        </ul>
+                    </li>
+                    <li class="nav-item">
+                        <a class="nav-link {% if request.resolver_match.url_name == 'about' %}active{% endif %}" href="{% url 'store:about' %}">About</a>
+                    </li>
+                    <li class="nav-item">
+                        <a class="nav-link {% if request.resolver_match.url_name == 'contact' %}active{% endif %}" href="{% url 'store:contact' %}">Contact</a>
+                    </li>
+                </ul>
+                <ul class="navbar-nav align-items-lg-center gap-2">
+                    <li class="nav-item search-wrapper">
+                        <form class="d-flex my-2 my-lg-0" action="{% url 'store:product_list' %}" method="get" autocomplete="off">
+                            <div class="input-group nav-search-group">
+                                <input
+                                    id="liveSearchInput"
+                                    class="form-control"
+                                    type="search"
+                                    name="q"
+                                    placeholder="Search bats, gear... (/)"
+                                    value="{{ request.GET.q|default:'' }}"
+                                    data-search-url="{% url 'store:search_suggestions' %}"
+                                >
+                                <button class="nav-search-submit" type="submit" aria-label="Search">
+                                    <i class="fas fa-search"></i>
+                                </button>
+                            </div>
+                        </form>
+                        <div id="liveSearchDropdown" class="search-dropdown" role="listbox" aria-label="Search suggestions"></div>
+                    </li>
+                    <li class="nav-item">
+                        <button type="button" id="themeToggle" class="theme-toggle-btn" aria-label="Toggle dark mode" title="Toggle Dark / Light Mode">
+                            <i class="fas fa-moon" id="themeToggleIcon"></i>
+                        </button>
+                    </li>
+                    <li class="nav-item">
+                        <a
+                            class="nav-link nav-icon-btn"
+                            href="{% url 'store:wishlist' %}"
+                            id="navWishlistLink"
+                            aria-label="Wishlist"
+                            title="Saved Gear"
+                        >
+                            <i class="far fa-heart"></i>
+                            <span id="nav-wishlist-badge" class="cart-badge bg-danger {% if wishlist_count == 0 %}d-none{% endif %}">{{ wishlist_count }}</span>
+                        </a>
+                    </li>
+                    <li class="nav-item">
+                        <a
+                            class="nav-link nav-icon-btn"
+                            href="{% url 'cart:cart_detail' %}"
+                            id="navCartLink"
+                            data-mini-cart-url="{% url 'cart:cart_mini' %}"
+                            aria-label="Open Cart"
+                            title="Shopping Bag"
+                        >
+                            <i class="fas fa-shopping-bag"></i>
+                            <span id="nav-cart-badge" class="cart-badge {% if cart|length == 0 %}d-none{% endif %}">{{ cart|length }}</span>
+                        </a>
+                    </li>
+                    <li class="nav-item d-none d-lg-flex align-items-center">
+                        <span class="nav-divider-v" aria-hidden="true"></span>
+                    </li>
+                    {% if user.is_authenticated %}
+                        <li class="nav-item dropdown">
+                            <a class="nav-link dropdown-toggle fw-semibold" href="#" role="button" data-bs-toggle="dropdown">
+                                <i class="far fa-user-circle me-1 text-primary"></i> {{ user.username }}
+                            </a>
+                            <ul class="dropdown-menu dropdown-menu-end">
+                                <li><a class="dropdown-item" href="{% url 'accounts:profile' %}">Profile</a></li>
+                                <li><a class="dropdown-item" href="{% url 'store:order_history' %}">Orders</a></li>
+                                <li><a class="dropdown-item" href="{% url 'store:wishlist' %}">Wishlist</a></li>
+                                {% if user.is_staff %}
+                                    <li><a class="dropdown-item fw-semibold text-primary" href="{% url 'store:staff_dashboard' %}"><i class="fas fa-chart-line me-1"></i> Analytics Dashboard</a></li>
+                                {% endif %}
+                                <li><hr class="dropdown-divider"></li>
+                                <li><a class="dropdown-item" href="{% url 'accounts:logout' %}">Logout</a></li>
+                            </ul>
+                        </li>
+                    {% else %}
+                        <li class="nav-item">
+                            <a class="nav-link" href="{% url 'accounts:login' %}">Sign in</a>
+                        </li>
+                        <li class="nav-item">
+                            <a class="btn btn-primary nav-auth-signup" href="{% url 'accounts:register' %}">Sign up</a>
+                        </li>
+                    {% endif %}
+                </ul>
+            </div>
+        </div>
+    </nav>
+
+    <!-- Main Content -->
+    <main class="main-content">
+        {% if messages %}
+            <div class="container mt-3">
+                {% for message in messages %}
+                    <div class="alert alert-{{ message.tags }} alert-dismissible fade show" role="alert">
+                        {{ message }}
+                        <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+                    </div>
+                {% endfor %}
+            </div>
+        {% endif %}
+
+        {% block content %}{% endblock %}
+    </main>
+
+    <!-- Footer -->
+    <footer class="footer">
+        <div class="container">
+            <div class="row g-4">
+                <div class="col-md-3">
+                    <h5 class="d-flex align-items-center gap-2">
+                        <img src="{% static 'images/logo.svg' %}?v=1" alt="PitchCraft" class="navbar-brand-logo">
+                        <span>PitchCraft</span>
+                    </h5>
+                    <p class="text-white-50 small">Willow, leather &amp; precision — your trusted destination for pro-grade cricket equipment.</p>
+                </div>
+                <div class="col-md-3">
+                    <h5>Quick Links</h5>
+                    <ul class="list-unstyled small">
+                        <li class="mb-1"><a href="{% url 'store:home' %}" class="text-white-50">Home</a></li>
+                        <li class="mb-1"><a href="{% url 'store:product_list' %}" class="text-white-50">Shop All Gear</a></li>
+                        <li class="mb-1"><a href="{% url 'store:about' %}" class="text-white-50">About Us</a></li>
+                        <li class="mb-1"><a href="{% url 'store:contact' %}" class="text-white-50">Contact Support</a></li>
+                    </ul>
+                </div>
+                <div class="col-md-3">
+                    <h5>Policies</h5>
+                    <ul class="list-unstyled small">
+                        <li class="mb-1"><a href="{% url 'store:privacy_policy' %}" class="text-white-50">Privacy Policy</a></li>
+                        <li class="mb-1"><a href="{% url 'store:terms_conditions' %}" class="text-white-50">Terms &amp; Conditions</a></li>
+                        <li class="mb-1"><a href="{% url 'store:refund_policy' %}" class="text-white-50">Refund &amp; Cancellation</a></li>
+                        <li class="mb-1"><a href="{% url 'store:shipping_policy' %}" class="text-white-50">Shipping Policy</a></li>
+                    </ul>
+                </div>
+                <div class="col-md-3">
+                    <h5>Contact Info</h5>
+                    <p class="text-white-50 small mb-1"><i class="fas fa-envelope me-2"></i> info@pitchcraft.in</p>
+                    <p class="text-white-50 small mb-2"><i class="fas fa-phone me-2"></i> +91 98765 43210</p>
+                    <div class="mt-3">
+                        <a href="#" class="text-white-50 me-3" aria-label="Facebook"><i class="fab fa-facebook fa-lg"></i></a>
+                        <a href="#" class="text-white-50 me-3" aria-label="Twitter"><i class="fab fa-twitter fa-lg"></i></a>
+                        <a href="#" class="text-white-50 me-3" aria-label="Instagram"><i class="fab fa-instagram fa-lg"></i></a>
+                    </div>
+                </div>
+            </div>
+            <hr class="border-secondary">
+            <div class="text-center text-white-50 small">
+                <p class="mb-0">&copy; 2026 PitchCraft Cricket Gear. All rights reserved.</p>
+            </div>
+        </div>
+    </footer>
+
+    <!-- Slide-Over Mini Cart Drawer -->
+    <div class="offcanvas offcanvas-end" tabindex="-1" id="miniCartOffcanvas" aria-labelledby="miniCartLabel">
+        <div class="offcanvas-header border-bottom">
+            <h5 class="offcanvas-title d-flex align-items-center gap-2" id="miniCartLabel">
+                <i class="fas fa-shopping-bag text-primary"></i>
+                <span>Your Cart</span>
+                <span class="badge bg-success rounded-pill" id="miniCartBadgeCount">{{ cart|length }}</span>
+            </h5>
+            <button type="button" class="btn-close" data-bs-dismiss="offcanvas" aria-label="Close"></button>
+        </div>
+        <div class="offcanvas-body d-flex flex-column">
+            <div id="miniCartBody" class="flex-grow-1 overflow-auto pe-1">
+                <div class="text-center py-5 text-muted">Loading cart...</div>
+            </div>
+            <div id="miniCartFooter" class="border-top pt-3 mt-3 d-none">
+                <div class="mb-3" id="miniCartPromoProgressWrap">
+                    <div class="small fw-medium mb-1" id="miniCartPromoText"></div>
+                    <div class="progress" style="height: 6px;">
+                        <div class="progress-bar bg-success" id="miniCartPromoBar" role="progressbar" style="width: 0%;"></div>
+                    </div>
+                </div>
+                <div class="d-flex justify-content-between mb-1 small text-muted">
+                    <span>Subtotal</span>
+                    <span id="miniCartSubtotal">₹0.00</span>
+                </div>
+                <div class="d-flex justify-content-between mb-1 small text-success d-none" id="miniCartDiscountRow">
+                    <span>Discount (<span id="miniCartPromoCode"></span>)</span>
+                    <span id="miniCartDiscount">-₹0.00</span>
+                </div>
+                <div class="d-flex justify-content-between mb-1 small text-muted">
+                    <span>Shipping</span>
+                    <span id="miniCartShipping">Free</span>
+                </div>
+                <div class="d-flex justify-content-between mb-2 small text-muted">
+                    <span>GST (12%)</span>
+                    <span id="miniCartTax">₹0.00</span>
+                </div>
+                <div class="d-flex justify-content-between mb-3 fw-bold fs-5">
+                    <span>Total</span>
+                    <span class="text-primary" id="miniCartTotal">₹0.00</span>
+                </div>
+                <div class="d-grid gap-2">
+                    {% if user.is_authenticated %}
+                        <a href="{% url 'orders:order_create' %}" class="btn btn-primary">
+                            <i class="fas fa-credit-card me-1"></i> Proceed to Checkout
+                        </a>
+                    {% else %}
+                        <a href="{% url 'accounts:login' %}" class="btn btn-primary">
+                            <i class="fas fa-sign-in-alt me-1"></i> Login to Checkout
+                        </a>
+                    {% endif %}
+                    <a href="{% url 'cart:cart_detail' %}" class="btn btn-outline-primary">
+                        View Full Cart & Promo Codes
+                    </a>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Product Quick View Modal -->
+    <div class="modal fade" id="quickViewModal" tabindex="-1" aria-labelledby="quickViewTitle" aria-hidden="true">
+        <div class="modal-dialog modal-lg modal-dialog-centered">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h5 class="modal-title" id="quickViewTitle">Product Preview</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                </div>
+                <div class="modal-body" id="quickViewBody">
+                    <div class="text-center py-5">
+                        <div class="spinner-border text-success" role="status"></div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Toast Notifications & Back to Top -->
+    <div id="toastStack" class="toast-stack" aria-live="polite" aria-atomic="true"></div>
+    <button type="button" id="backToTop" class="back-to-top" aria-label="Back to top" title="Back to top">
+        <i class="fas fa-arrow-up"></i>
+    </button>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+    <script src="{% static 'js/main.js' %}?v=8"></script>
+    {% block extra_js %}{% endblock %}
+</body>
+</html>

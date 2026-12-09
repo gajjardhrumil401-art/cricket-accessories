@@ -1,0 +1,109 @@
+{% extends 'base.html' %}
+
+{% block title %}Order History - Cricket Accessories Store{% endblock %}
+
+{% block content %}
+<div class="container py-4">
+    <div class="row">
+        <div class="col-md-3">
+            <div class="card">
+                <div class="card-body text-center">
+                    <div class="mb-3">
+                        <i class="fas fa-user-circle fa-4x text-primary"></i>
+                    </div>
+                    <h5>{{ user.username }}</h5>
+                    <p class="text-muted">{{ user.email }}</p>
+                    <div class="list-group list-group-flush">
+                        <a href="{% url 'accounts:profile' %}" class="list-group-item list-group-item-action">
+                            <i class="fas fa-user"></i> Profile
+                        </a>
+                        <a href="{% url 'store:order_history' %}" class="list-group-item list-group-item-action active">
+                            <i class="fas fa-shopping-bag"></i> Order History
+                        </a>
+                        <a href="{% url 'accounts:logout' %}" class="list-group-item list-group-item-action text-danger">
+                            <i class="fas fa-sign-out-alt"></i> Logout
+                        </a>
+                    </div>
+                </div>
+            </div>
+        </div>
+        
+        <div class="col-md-9">
+            <div class="card">
+                <div class="card-header">
+                    <h4 class="mb-0">Order History</h4>
+                </div>
+                <div class="card-body">
+                    {% if orders %}
+                        <div class="table-responsive">
+                            <table class="table table-hover">
+                                <thead>
+                                    <tr>
+                                        <th>Order ID</th>
+                                        <th>Date</th>
+                                        <th>Total Amount</th>
+                                        <th>Status</th>
+                                        <th>Actions</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    {% for order in orders %}
+                                        <tr>
+                                            <td>
+                                                <strong>#{{ order.id }}</strong>
+                                            </td>
+                                            <td>{{ order.created|date:"M d, Y" }}</td>
+                                            <td>₹{{ order.total_amount }}</td>
+                                            <td>
+                                                <span class="badge 
+                                                    {% if order.status == 'delivered' %}bg-success
+                                                    {% elif order.status == 'shipped' %}bg-info
+                                                    {% elif order.status == 'processing' %}bg-warning
+                                                    {% elif order.status == 'cancelled' %}bg-danger
+                                                    {% else %}bg-secondary{% endif %}">
+                                                    {{ order.get_status_display }}
+                                                </span>
+                                            </td>
+                                            <td>
+                                                <div class="d-flex flex-wrap gap-1">
+                                                    <a href="{% url 'store:order_detail' order.id %}" class="btn btn-sm btn-outline-primary">
+                                                        <i class="fas fa-eye"></i> View
+                                                    </a>
+                                                    <form action="{% url 'store:order_reorder' order.id %}" method="post" class="d-inline">
+                                                        {% csrf_token %}
+                                                        <button type="submit" class="btn btn-sm btn-primary" title="Buy Again">
+                                                            <i class="fas fa-redo"></i> Reorder
+                                                        </button>
+                                                    </form>
+                                                    {% if order.status == 'pending' %}
+                                                        <form action="{% url 'store:order_cancel' order.id %}" method="post" class="d-inline" onsubmit="return confirm('Cancel Order #{{ order.id }}?');">
+                                                            {% csrf_token %}
+                                                            <input type="hidden" name="next" value="history">
+                                                            <button type="submit" class="btn btn-sm btn-outline-danger" title="Cancel Order">
+                                                                <i class="fas fa-times"></i>
+                                                            </button>
+                                                        </form>
+                                                    {% endif %}
+                                                </div>
+                                            </td>
+                                        </tr>
+                                    {% endfor %}
+                                </tbody>
+                            </table>
+                        </div>
+                    {% else %}
+                        <div class="text-center py-5">
+                            <i class="fas fa-box-open fa-4x text-muted mb-3"></i>
+                            <h4>No Orders Yet</h4>
+                            <p class="text-muted mb-4">You haven't placed any orders yet. Start shopping to see your order history here.</p>
+                            <a href="{% url 'store:product_list' %}" class="btn btn-primary">
+                                <i class="fas fa-shopping-bag"></i> Start Shopping
+                            </a>
+                        </div>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
